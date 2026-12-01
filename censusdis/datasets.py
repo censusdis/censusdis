@@ -781,7 +781,7 @@ DATASET_REFERENCE_URLS = {
     CPS_VETS_AUG: "https://api.census.gov/data/2025/cps/vets/aug",
     CPS_VETS_JUL: "https://api.census.gov/data/2010/cps/vets/jul",
     CPS_VETS_SEP: "https://api.census.gov/data/1999/cps/vets/sep",
-    CPS_VOLUNTEER_SEP: "https://api.census.gov/data/2023/cps/volunteer/sep",
+    CPS_VOLUNTEER_SEP: "https://api.census.gov/data/2025/cps/volunteer/sep",
     CPS_VOTING_NOV: "https://api.census.gov/data/2024/cps/voting/nov",
     CPS_WORKSCHED_MAY: "https://api.census.gov/data/2004/cps/worksched/may",
     CRE: "https://api.census.gov/data/2024/cre",
