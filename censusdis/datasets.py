@@ -679,12 +679,12 @@ ZBP = "zbp"
 
 
 DATASET_REFERENCE_URLS = {
-    ABS_CB: "https://api.census.gov/data/2023/abscb",
-    ABS_CBO: "https://api.census.gov/data/2023/abscbo",
-    ABS_CS: "https://api.census.gov/data/2023/abscs",
+    ABS_CB: "https://api.census.gov/data/2024/abscb",
+    ABS_CBO: "https://api.census.gov/data/2024/abscbo",
+    ABS_CS: "https://api.census.gov/data/2024/abscs",
     ABS_MCB: "https://api.census.gov/data/2023/absmcb",
-    ABS_NESD: "https://api.census.gov/data/2023/absnesd",
-    ABS_NESDO: "https://api.census.gov/data/2023/absnesdo",
+    ABS_NESD: "https://api.census.gov/data/2024/absnesd",
+    ABS_NESDO: "https://api.census.gov/data/2024/absnesdo",
     ABS_TCB: "https://api.census.gov/data/2018/abstcb",
     ACS1: "https://api.census.gov/data/2025/acs/acs1",
     ACS1_CD113: "https://api.census.gov/data/2011/acs1/cd113",
