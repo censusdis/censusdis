@@ -1045,7 +1045,12 @@ def _add_basemap(ax: Axes, gdf: Union[gpd.GeoDataFrame, gpd.GeoSeries]) -> None:
 
     # contextily looks the name up in `xyzservices.providers`. Its attribute
     # form, `cx.providers.OpenStreetMap.Mapnik`, is built at runtime and untyped.
-    cx.add_basemap(ax, crs=gdf.crs.to_string(), source="OpenStreetMap.Mapnik")
+    cx.add_basemap(
+        ax,
+        crs=gdf.crs.to_string(),
+        source="OpenStreetMap.Mapnik",
+        headers={"User-Agent": "censusdis"},
+    )
 
 
 def _add_plot_map_geo_labels(

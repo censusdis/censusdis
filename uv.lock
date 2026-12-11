@@ -2209,7 +2209,7 @@ requires-dist = [
     { name = "brotli", specifier = ">=1.2.1,<2.0.0" },
     { name = "brotlicffi", specifier = ">=1.2.1.0,<2.0.0" },
     { name = "certifi", specifier = ">=2026.10.19" },
-    { name = "contextily", specifier = ">=1.3.0,<2.0.0" },
+    { name = "contextily", specifier = ">=1.7.0,<2.0.0" },
     { name = "folium", marker = "extra == 'explore'", specifier = ">=1.0.0,<1.1.0" },
     { name = "geopandas", specifier = ">=1.2.0,<1.3.0" },
     { name = "haversine", specifier = ">=2.8.0,<3.0.0" },

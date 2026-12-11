@@ -16,6 +16,7 @@ import skimage.io
 from matplotlib.figure import Figure
 from pyproj.crs import CRS
 from requests import Response
+from requests.structures import CaseInsensitiveDict
 from shapely.geometry import Point, Polygon
 from skimage.metrics import structural_similarity as ssim
 
@@ -181,6 +182,8 @@ class MapPlotTestCase(unittest.TestCase):
         self.assertRegex(
             url, r"^https://(?:[abc]\.)?tile\.openstreetmap\.org/\d+/\d+/\d+\.png$"
         )
+        headers = CaseInsensitiveDict(kwargs["headers"])
+        self.assertEqual("censusdis", headers["User-Agent"])
         response = requests.Response()
         response.status_code = 200
         response.url = url
