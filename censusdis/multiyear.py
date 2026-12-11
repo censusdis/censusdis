@@ -9,6 +9,7 @@ import pandas as pd
 from matplotlib.ticker import FuncFormatter
 
 import censusdis.data as ced
+import censusdis.geography as cgeo
 from censusdis.datasets import ACS1, ACS3, ACS5
 
 
@@ -162,7 +163,7 @@ def download_multiyear(
     rename_vars: bool = True,
     drop_cols: bool = True,
     prompt: bool = True,
-    **kwargs,
+    **kwargs: cgeo.InSpecType,
 ) -> pd.DataFrame:
     """
     Download multiple years of ACS data into a single dataframe.
@@ -232,7 +233,7 @@ def download_multiyear(
     ):
         raise ValueError("Exactly one of download_variables and group must be set.")
 
-    df = None
+    frames: List[pd.DataFrame] = []
 
     for vintage in vintages:
         # This loop can take a while, so provide feedback to the user
@@ -243,15 +244,15 @@ def download_multiyear(
             vintage=vintage,
             download_variables=download_variables,
             group=group,
-            **kwargs,
+            # Geography kwargs never name download's keyword parameters.
+            **kwargs,  # pyrefly: ignore[bad-argument-type]
         )
 
         df_new["Year"] = vintage
 
-        if df is None:
-            df = df_new
-        else:
-            df = pd.concat([df, df_new])
+        frames.append(df_new)
+
+    df = pd.concat(frames)
 
     warn_variable_changes(df, dataset, vintages, download_variables, group, prompt)
 
@@ -326,7 +327,7 @@ def graph_multiyear(
     """
 
     # Define a function to format the y-axis with commas
-    def format_yaxis(value, tick_position):
+    def format_yaxis(value: float, tick_position: Optional[int]) -> str:
         return f"{value:,.0f}"
 
     if not y_cols:
@@ -354,7 +355,9 @@ def graph_multiyear(
         )
 
     # Explicitly set the x-axis ticks to match the actual years in the data
-    plt.xticks(ticks=df["Year"], labels=df["Year"], rotation=-45)
+    plt.xticks(
+        ticks=df["Year"], labels=[str(year) for year in df["Year"]], rotation=-45
+    )
 
     # Apply comma formatting to the y-axis
     plt.gca().yaxis.set_major_formatter(FuncFormatter(format_yaxis))

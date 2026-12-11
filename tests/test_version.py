@@ -10,7 +10,7 @@ import censusdis
 class VersionTestCase(unittest.TestCase):
     """Test censusdis.version."""
 
-    def test_version(self):
+    def test_version(self) -> None:
         """Test censusdis.version."""
         version = censusdis.version
 

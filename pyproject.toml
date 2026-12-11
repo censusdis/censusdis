@@ -85,10 +85,14 @@ test = [
 ]
 lint = [
     "flake8>=7.0.0,<8.0.0",
-    "mypy>=2.4,<2.5",
+    "pandas-stubs>=3.0.0,<4.0.0",
     "pylint>=4.1.3,<4.2.0",
+    "pyrefly==1.5.1",
     "ruff>=0.17.1,<0.18.0",
+    "types-geopandas>=1.2.0.20261122,<1.3.0",
+    "types-pyyaml>=6.0.12.20261206,<7.0.0",
     "types-requests>=2.28.10,<3.0.0",
+    "types-shapely>=2.2.0.20261204,<3.0.0",
 ]
 dist = [
     "genbadge[all]>=1.1.0,<2.0.0",
@@ -110,6 +114,28 @@ build-backend = "uv_build"
 [tool.uv.build-backend]
 module-name = "censusdis"
 module-root = ""
+
+[tool.pyrefly]
+project-includes = [
+    "censusdis/**/*.py",
+    "tests/**/*.py",
+    "utils/**/*.py",
+    "conftest.py",
+]
+search-path = ["."]
+# Check against the oldest supported Python rather than the running interpreter.
+python-version = "3.12"
+# Honor only `# pyrefly: ignore[...]`, whose codes Pyrefly checks and whose
+# unused instances it reports; `# type: ignore` suppresses every code on a line.
+enabled-ignores = ["pyrefly"]
+
+[tool.pyrefly.errors]
+# Every function is fully annotated and never returns an inferred Any.
+implicit-any-parameter = "error"
+unannotated-return = "error"
+no-any-return = "error"
+# Every ignore must still suppress an error.
+unused-ignore = "error"
 
 [tool.ruff.lint]
 select = ["D", "I"]

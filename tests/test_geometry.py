@@ -13,7 +13,7 @@ from censusdis.impl.geometry import drop_slivers, isoperimetric_quotient
 class IsoperimetricQuotientTestCase(unittest.TestCase):
     """Test the isoperimetric quotient computation."""
 
-    def test_square(self):
+    def test_square(self) -> None:
         """Test with a square."""
         square = Polygon(((0, 0), (1, 0), (1, 1), (0, 1), (0, 0)))
 
@@ -21,7 +21,7 @@ class IsoperimetricQuotientTestCase(unittest.TestCase):
 
         self.assertAlmostEqual(math.pi / 4, q, places=10)
 
-    def test_zero_area(self):
+    def test_zero_area(self) -> None:
         """Test with a zero area polygon."""
         line = Polygon(((0, 0), (0, 1), (0, 0.5), (0, 0)))
 
@@ -29,7 +29,7 @@ class IsoperimetricQuotientTestCase(unittest.TestCase):
 
         self.assertAlmostEqual(0.0, q, places=10)
 
-    def test_circle(self):
+    def test_circle(self) -> None:
         """Test with a regular polygon that is close to a circle."""
         circle = Point(0, 0).buffer(1.0, quad_segs=64)
 
@@ -37,7 +37,7 @@ class IsoperimetricQuotientTestCase(unittest.TestCase):
 
         self.assertAlmostEqual(1.0, q, places=3)
 
-    def test_series(self):
+    def test_series(self) -> None:
         """Test with a `gpd.GeoSeries`."""
         geometry = gpd.GeoSeries(
             [
@@ -53,7 +53,7 @@ class IsoperimetricQuotientTestCase(unittest.TestCase):
         self.assertAlmostEqual(math.pi / 4, q.iloc[0], places=10)
         self.assertAlmostEqual(0.0, q.iloc[1], places=10)
 
-    def test_geo_data_frame(self):
+    def test_geo_data_frame(self) -> None:
         """Test with a `gpd.GeoDataFrame`."""
         gdf_geometry = gpd.GeoDataFrame(
             [[1.0, 1.1], [2.0, 2.2]],
@@ -102,7 +102,7 @@ class DropSliversTestCase(unittest.TestCase):
             ]
         )
 
-    def test_drop_slivers_from_polygon(self):
+    def test_drop_slivers_from_polygon(self) -> None:
         """Test on a polygon."""
         p1 = self.geometry.iloc[2]
 
@@ -120,7 +120,7 @@ class DropSliversTestCase(unittest.TestCase):
         p4 = drop_slivers(p1, threshold=0.0)
         self.assertEqual(p1, p4)
 
-    def test_drop_slivers_from_zero_area_polygon(self):
+    def test_drop_slivers_from_zero_area_polygon(self) -> None:
         """Test dropping slivers from a polygon with zero area."""
         p1 = self.geometry.iloc[1]
 
@@ -137,7 +137,7 @@ class DropSliversTestCase(unittest.TestCase):
         p4 = drop_slivers(p1, threshold=1.0)
         self.assertIsNone(p4)
 
-    def test_drop_slivers_from_multi_polygon(self):
+    def test_drop_slivers_from_multi_polygon(self) -> None:
         """Test dropping slivers from a multi-polygon."""
         mp1 = self.geometry.iloc[0]
 
@@ -155,7 +155,7 @@ class DropSliversTestCase(unittest.TestCase):
         mp4 = drop_slivers(mp1, threshold=1.0)
         self.assertIsNone(mp4)
 
-    def test_drop_slivers_from_geo_series(self):
+    def test_drop_slivers_from_geo_series(self) -> None:
         """Test dropping slivers from a geo series."""
         remaining = drop_slivers(self.geometry)
 
@@ -177,7 +177,7 @@ class DropSliversTestCase(unittest.TestCase):
             self.geometry.geometry.iloc[3].equals(remaining.geometry.iloc[3])
         )
 
-    def test_drop_slivers_from_gdf(self):
+    def test_drop_slivers_from_gdf(self) -> None:
         """Test dropping slivers from a GeoDataFrame."""
         gdf_geo = gpd.GeoDataFrame(
             [

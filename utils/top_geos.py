@@ -20,7 +20,7 @@ def drop_suffix(s: str, suffix: str) -> str:
     return s
 
 
-def main():
+def main() -> None:
     """Load names of all places and generate python symbols."""
     for geo, short_geo in [
         ("metropolitan_statistical_area_micropolitan_statistical_area", "msa_msa"),
@@ -31,12 +31,13 @@ def main():
         generate_for_geo(geo, short_geo)
 
 
-def generate_for_geo(geo: str, short_geo: str):
+def generate_for_geo(geo: str, short_geo: str) -> None:
     """Generate symbols and tests for a geography."""
     # Load the names.
     geo_dict = {geo: "*"}
 
-    df_geos = ced.download(ACS5, 2022, ["NAME"], **geo_dict)
+    # Geography kwargs never name download's keyword parameters.
+    df_geos = ced.download(ACS5, 2022, ["NAME"], **geo_dict)  # pyrefly: ignore[bad-argument-type]
 
     target_dir = Path(__file__).parent.parent / "censusdis"
 
@@ -54,7 +55,7 @@ import censusdis.{short_geo}
 class {short_geo.title()}TestCase(unittest.TestCase):
     \"\"\"Tests for {geo.replace("_", " ").title()} symbols.\"\"\"
 
-    def test_{geo}s(self):
+    def test_{geo}s(self) -> None:
         \"\"\"Test {geo}.\"\"\"
         symbols = [
             symbol
@@ -77,10 +78,8 @@ class {short_geo.title()}TestCase(unittest.TestCase):
                     "\n",
                 ]
             )
-            for _, row in df_geos.sort_values(by="NAME").iterrows():
-                geo_value = row[f"{geo.upper()}"]
-
-                symbol = row["NAME"]
+            df_geos = df_geos.sort_values(by="NAME")
+            for geo_value, symbol in zip(df_geos[geo.upper()], df_geos["NAME"]):
                 symbol = symbol.upper()
 
                 symbol = symbol.replace(", ", "_")

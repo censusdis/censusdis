@@ -55,6 +55,11 @@ def epsg_bounds_rect(
             crs = pyproj.CRS(epsg)
             area_of_use = crs.area_of_use
 
+            if area_of_use is None:
+                if verbose:
+                    print(f"Skipping epsg {epsg} with no area of use")
+                continue
+
             east = (
                 area_of_use.east if area_of_use.east < 0 else area_of_use.east - 360.0
             )
@@ -79,7 +84,7 @@ def epsg_bounds_rect(
                 print(f"Skipping epsg {epsg}")
 
 
-def main():
+def main() -> None:
     """Generate CRS bounds."""
     parser = ArgumentParser()
 

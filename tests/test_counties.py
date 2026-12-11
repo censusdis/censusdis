@@ -7,7 +7,7 @@ import unittest
 class CountyTestCase(unittest.TestCase):
     """Tests for county symbols."""
 
-    def test_alabama(self):
+    def test_alabama(self) -> None:
         """Test Alabama."""
         import censusdis.counties.alabama
 
@@ -20,7 +20,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(67, sym_count)
 
-    def test_alaska(self):
+    def test_alaska(self) -> None:
         """Test Alaska."""
         import censusdis.counties.alaska
 
@@ -33,7 +33,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(30, sym_count)
 
-    def test_arizona(self):
+    def test_arizona(self) -> None:
         """Test Arizona."""
         import censusdis.counties.arizona
 
@@ -46,7 +46,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(15, sym_count)
 
-    def test_arkansas(self):
+    def test_arkansas(self) -> None:
         """Test Arkansas."""
         import censusdis.counties.arkansas
 
@@ -59,7 +59,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(75, sym_count)
 
-    def test_california(self):
+    def test_california(self) -> None:
         """Test California."""
         import censusdis.counties.california
 
@@ -72,7 +72,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(58, sym_count)
 
-    def test_colorado(self):
+    def test_colorado(self) -> None:
         """Test Colorado."""
         import censusdis.counties.colorado
 
@@ -85,7 +85,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(64, sym_count)
 
-    def test_connecticut(self):
+    def test_connecticut(self) -> None:
         """Test Connecticut."""
         import censusdis.counties.connecticut
 
@@ -98,7 +98,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(17, sym_count)
 
-    def test_delaware(self):
+    def test_delaware(self) -> None:
         """Test Delaware."""
         import censusdis.counties.delaware
 
@@ -111,7 +111,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(3, sym_count)
 
-    def test_district_of_columbia(self):
+    def test_district_of_columbia(self) -> None:
         """Test District of Columbia."""
         import censusdis.counties.district_of_columbia
 
@@ -124,7 +124,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(1, sym_count)
 
-    def test_florida(self):
+    def test_florida(self) -> None:
         """Test Florida."""
         import censusdis.counties.florida
 
@@ -137,7 +137,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(67, sym_count)
 
-    def test_georgia(self):
+    def test_georgia(self) -> None:
         """Test Georgia."""
         import censusdis.counties.georgia
 
@@ -150,7 +150,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(159, sym_count)
 
-    def test_hawaii(self):
+    def test_hawaii(self) -> None:
         """Test Hawaii."""
         import censusdis.counties.hawaii
 
@@ -163,7 +163,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(5, sym_count)
 
-    def test_idaho(self):
+    def test_idaho(self) -> None:
         """Test Idaho."""
         import censusdis.counties.idaho
 
@@ -176,7 +176,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(44, sym_count)
 
-    def test_illinois(self):
+    def test_illinois(self) -> None:
         """Test Illinois."""
         import censusdis.counties.illinois
 
@@ -189,7 +189,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(102, sym_count)
 
-    def test_indiana(self):
+    def test_indiana(self) -> None:
         """Test Indiana."""
         import censusdis.counties.indiana
 
@@ -202,7 +202,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(92, sym_count)
 
-    def test_iowa(self):
+    def test_iowa(self) -> None:
         """Test Iowa."""
         import censusdis.counties.iowa
 
@@ -215,7 +215,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(99, sym_count)
 
-    def test_kansas(self):
+    def test_kansas(self) -> None:
         """Test Kansas."""
         import censusdis.counties.kansas
 
@@ -228,7 +228,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(105, sym_count)
 
-    def test_kentucky(self):
+    def test_kentucky(self) -> None:
         """Test Kentucky."""
         import censusdis.counties.kentucky
 
@@ -241,7 +241,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(120, sym_count)
 
-    def test_louisiana(self):
+    def test_louisiana(self) -> None:
         """Test Louisiana."""
         import censusdis.counties.louisiana
 
@@ -254,7 +254,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(64, sym_count)
 
-    def test_maine(self):
+    def test_maine(self) -> None:
         """Test Maine."""
         import censusdis.counties.maine
 
@@ -267,7 +267,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(16, sym_count)
 
-    def test_maryland(self):
+    def test_maryland(self) -> None:
         """Test Maryland."""
         import censusdis.counties.maryland
 
@@ -280,7 +280,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(24, sym_count)
 
-    def test_massachusetts(self):
+    def test_massachusetts(self) -> None:
         """Test Massachusetts."""
         import censusdis.counties.massachusetts
 
@@ -293,7 +293,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(14, sym_count)
 
-    def test_michigan(self):
+    def test_michigan(self) -> None:
         """Test Michigan."""
         import censusdis.counties.michigan
 
@@ -306,7 +306,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(83, sym_count)
 
-    def test_minnesota(self):
+    def test_minnesota(self) -> None:
         """Test Minnesota."""
         import censusdis.counties.minnesota
 
@@ -319,7 +319,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(87, sym_count)
 
-    def test_mississippi(self):
+    def test_mississippi(self) -> None:
         """Test Mississippi."""
         import censusdis.counties.mississippi
 
@@ -332,7 +332,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(82, sym_count)
 
-    def test_missouri(self):
+    def test_missouri(self) -> None:
         """Test Missouri."""
         import censusdis.counties.missouri
 
@@ -345,7 +345,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(115, sym_count)
 
-    def test_montana(self):
+    def test_montana(self) -> None:
         """Test Montana."""
         import censusdis.counties.montana
 
@@ -358,7 +358,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(56, sym_count)
 
-    def test_nebraska(self):
+    def test_nebraska(self) -> None:
         """Test Nebraska."""
         import censusdis.counties.nebraska
 
@@ -371,7 +371,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(93, sym_count)
 
-    def test_nevada(self):
+    def test_nevada(self) -> None:
         """Test Nevada."""
         import censusdis.counties.nevada
 
@@ -384,7 +384,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(17, sym_count)
 
-    def test_new_hampshire(self):
+    def test_new_hampshire(self) -> None:
         """Test New Hampshire."""
         import censusdis.counties.new_hampshire
 
@@ -397,7 +397,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(10, sym_count)
 
-    def test_new_jersey(self):
+    def test_new_jersey(self) -> None:
         """Test New Jersey."""
         import censusdis.counties.new_jersey
 
@@ -410,7 +410,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(21, sym_count)
 
-    def test_new_mexico(self):
+    def test_new_mexico(self) -> None:
         """Test New Mexico."""
         import censusdis.counties.new_mexico
 
@@ -423,7 +423,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(33, sym_count)
 
-    def test_new_york(self):
+    def test_new_york(self) -> None:
         """Test New York."""
         import censusdis.counties.new_york
 
@@ -436,7 +436,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(62, sym_count)
 
-    def test_north_carolina(self):
+    def test_north_carolina(self) -> None:
         """Test North Carolina."""
         import censusdis.counties.north_carolina
 
@@ -449,7 +449,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(100, sym_count)
 
-    def test_north_dakota(self):
+    def test_north_dakota(self) -> None:
         """Test North Dakota."""
         import censusdis.counties.north_dakota
 
@@ -462,7 +462,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(53, sym_count)
 
-    def test_ohio(self):
+    def test_ohio(self) -> None:
         """Test Ohio."""
         import censusdis.counties.ohio
 
@@ -475,7 +475,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(88, sym_count)
 
-    def test_oklahoma(self):
+    def test_oklahoma(self) -> None:
         """Test Oklahoma."""
         import censusdis.counties.oklahoma
 
@@ -488,7 +488,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(77, sym_count)
 
-    def test_oregon(self):
+    def test_oregon(self) -> None:
         """Test Oregon."""
         import censusdis.counties.oregon
 
@@ -501,7 +501,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(36, sym_count)
 
-    def test_pennsylvania(self):
+    def test_pennsylvania(self) -> None:
         """Test Pennsylvania."""
         import censusdis.counties.pennsylvania
 
@@ -514,7 +514,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(67, sym_count)
 
-    def test_rhode_island(self):
+    def test_rhode_island(self) -> None:
         """Test Rhode Island."""
         import censusdis.counties.rhode_island
 
@@ -527,7 +527,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(5, sym_count)
 
-    def test_south_carolina(self):
+    def test_south_carolina(self) -> None:
         """Test South Carolina."""
         import censusdis.counties.south_carolina
 
@@ -540,7 +540,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(46, sym_count)
 
-    def test_south_dakota(self):
+    def test_south_dakota(self) -> None:
         """Test South Dakota."""
         import censusdis.counties.south_dakota
 
@@ -553,7 +553,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(66, sym_count)
 
-    def test_tennessee(self):
+    def test_tennessee(self) -> None:
         """Test Tennessee."""
         import censusdis.counties.tennessee
 
@@ -566,7 +566,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(95, sym_count)
 
-    def test_texas(self):
+    def test_texas(self) -> None:
         """Test Texas."""
         import censusdis.counties.texas
 
@@ -579,7 +579,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(254, sym_count)
 
-    def test_utah(self):
+    def test_utah(self) -> None:
         """Test Utah."""
         import censusdis.counties.utah
 
@@ -592,7 +592,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(29, sym_count)
 
-    def test_vermont(self):
+    def test_vermont(self) -> None:
         """Test Vermont."""
         import censusdis.counties.vermont
 
@@ -605,7 +605,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(14, sym_count)
 
-    def test_virginia(self):
+    def test_virginia(self) -> None:
         """Test Virginia."""
         import censusdis.counties.virginia
 
@@ -618,7 +618,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(133, sym_count)
 
-    def test_washington(self):
+    def test_washington(self) -> None:
         """Test Washington."""
         import censusdis.counties.washington
 
@@ -631,7 +631,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(39, sym_count)
 
-    def test_west_virginia(self):
+    def test_west_virginia(self) -> None:
         """Test West Virginia."""
         import censusdis.counties.west_virginia
 
@@ -644,7 +644,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(55, sym_count)
 
-    def test_wisconsin(self):
+    def test_wisconsin(self) -> None:
         """Test Wisconsin."""
         import censusdis.counties.wisconsin
 
@@ -657,7 +657,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(72, sym_count)
 
-    def test_wyoming(self):
+    def test_wyoming(self) -> None:
         """Test Wyoming."""
         import censusdis.counties.wyoming
 
@@ -670,7 +670,7 @@ class CountyTestCase(unittest.TestCase):
 
         self.assertEqual(23, sym_count)
 
-    def test_puerto_rico(self):
+    def test_puerto_rico(self) -> None:
         """Test Puerto Rico."""
         import censusdis.counties.puerto_rico
 

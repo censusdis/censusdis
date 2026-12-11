@@ -18,10 +18,11 @@ from typing import (
 
 import numpy as np
 import pandas as pd
+from pandas import DataFrame
 
 import censusdis.datasets
 from censusdis import CensusApiException
-from censusdis.impl.varsource.base import VariableSource
+from censusdis.impl.varsource.base import VariableSource, VintageType
 from censusdis.impl.varsource.censusapi import CensusApiVariableSource
 
 logger = getLogger(__name__)
@@ -39,17 +40,17 @@ class VariableCache:
     `censusdis.censusdata.variables`.
     """
 
-    def __init__(self, *, variable_source: Optional[VariableSource] = None):
+    def __init__(self, *, variable_source: Optional[VariableSource] = None) -> None:
         if variable_source is None:
             variable_source = CensusApiVariableSource()
 
         self._variable_source = variable_source
-        self._variable_cache: DefaultDict[str, DefaultDict[int, Dict[str, Any]]] = (
-            defaultdict(lambda: defaultdict(dict))
-        )
-        self._group_cache: DefaultDict[str, DefaultDict[int, Dict[str, Any]]] = (
-            defaultdict(lambda: defaultdict(dict))
-        )
+        self._variable_cache: DefaultDict[
+            str, DefaultDict[VintageType, Dict[str, Dict[str, Any]]]
+        ] = defaultdict(lambda: defaultdict(dict))
+        self._group_cache: DefaultDict[
+            str, DefaultDict[VintageType, Dict[Optional[str], List[str]]]
+        ] = defaultdict(lambda: defaultdict(dict))
 
         self._all_data_sets_cache: Optional[pd.DataFrame] = None
         self._data_sets_by_year_cache: Dict[int, pd.DataFrame] = {}
@@ -57,9 +58,9 @@ class VariableCache:
     def get(
         self,
         dataset: str,
-        year: int,
+        year: VintageType,
         name: str,
-    ) -> Dict[str, Dict]:
+    ) -> Dict[str, Any]:
         """
         Get the description of a given variable.
 
@@ -95,7 +96,7 @@ class VariableCache:
     def get_group(
         self,
         dataset: str,
-        year: int,
+        year: VintageType,
         name: Optional[str],
         skip_subgroup_variables: bool = True,
     ) -> Dict[str, Dict]:
@@ -169,21 +170,23 @@ class VariableCache:
     class GroupTreeNode:
         """A node in a tree of variables that make up a group."""
 
-        def __init__(self, name: Optional[str] = None):
+        def __init__(self, name: Optional[str] = None) -> None:
             self._name = name
 
             self._children: Dict[str, "VariableCache.GroupTreeNode"] = {}
 
         @property
-        def name(self):
+        def name(self) -> str | None:
             """The name of the node."""
             return self._name
 
         @name.setter
-        def name(self, name: Optional[str]):
+        def name(self, name: Optional[str]) -> None:
             self._name = name
 
-        def add_child(self, path_component: str, child: "VariableCache.GroupTreeNode"):
+        def add_child(
+            self, path_component: str, child: "VariableCache.GroupTreeNode"
+        ) -> None:
             """
             Add a child to a node.
 
@@ -211,15 +214,15 @@ class VariableCache:
             """
             return len(self._children) == 0
 
-        def __len__(self):
+        def __len__(self) -> int:
             """Return the number of children the node has."""
             return len(self._children)
 
-        def __contains__(self, component: str):
+        def __contains__(self, component: str) -> bool:
             """Determine if a component is in the node."""
             return component in self._children
 
-        def __getitem__(self, component: str):
+        def __getitem__(self, component: str) -> "VariableCache.GroupTreeNode":
             """Get a child of a node."""
             return self._children[component]
 
@@ -262,8 +265,10 @@ class VariableCache:
                 yield component, node
 
         def get(
-            self, component, default: Optional["VariableCache.GroupTreeNode"] = None
-        ):
+            self,
+            component: str,
+            default: Optional["VariableCache.GroupTreeNode"] = None,
+        ) -> "VariableCache.GroupTreeNode | None":
             """
             Get the child at the given path component below us.
 
@@ -307,7 +312,7 @@ class VariableCache:
             -------
                 The names of the leaves below us.
             """
-            yield from (leaf.name for leaf in self.leaves())
+            yield from (leaf.name for leaf in self.leaves() if leaf.name is not None)
 
         @property
         def min_leaf_name(self) -> str:
@@ -396,7 +401,7 @@ class VariableCache:
         return self._data_sets_by_year_cache[year]
 
     @staticmethod
-    def _datasets_from_source_dict(datasets) -> pd.DataFrame:
+    def _datasets_from_source_dict(datasets: Dict[str, Any]) -> pd.DataFrame:
         """
         Parse a dict from :py:meth:`VariableSource.get_datasets` into a data frame of data sets.
 
@@ -409,7 +414,7 @@ class VariableCache:
         -------
             A dataframe with a row describing each dataset.
         """
-        datasets = datasets["dataset"]
+        dataset_list: List[Dict[str, Any]] = datasets["dataset"]
         df_datasets = pd.DataFrame(
             [
                 {
@@ -426,7 +431,7 @@ class VariableCache:
                         else None
                     ),
                 }
-                for dataset in datasets
+                for dataset in dataset_list
             ]
         )
 
@@ -471,7 +476,7 @@ class VariableCache:
         return self._all_data_sets()
 
     @staticmethod
-    def _compile_pattern(pattern, case):
+    def _compile_pattern(pattern: Union[str, re.Pattern], case: bool) -> re.Pattern:
         """Compile patterns passed to search methods with case flag."""
         if isinstance(pattern, str):
             flags = re.IGNORECASE if not case else 0
@@ -503,11 +508,12 @@ class VariableCache:
         -------
             A data frame of matching variables.
         """
-        if vintage is None or isinstance(vintage, int):
-            vintage = [vintage]
+        vintages: Iterable[Optional[int]] = (
+            [vintage] if vintage is None or isinstance(vintage, int) else vintage
+        )
 
         df_datasets = pd.concat(
-            (self.all_data_sets(year=year) for year in vintage), ignore_index=True
+            (self.all_data_sets(year=year) for year in vintages), ignore_index=True
         )
 
         if pattern is not None:
@@ -527,7 +533,7 @@ class VariableCache:
     def all_groups(
         self,
         dataset: str,
-        year: int,
+        year: VintageType,
     ) -> pd.DataFrame:
         """
         Get descriptions of all the groups in the data set.
@@ -596,7 +602,7 @@ class VariableCache:
         if vintage is None or isinstance(vintage, int):
             vintage = [vintage]
 
-        def _all_groups_eat_404(year: int):
+        def _all_groups_eat_404(year: int) -> DataFrame:
             """
             Skip bad year and return no results.
 
@@ -629,7 +635,7 @@ class VariableCache:
     def all_variables(
         self,
         dataset: str,
-        year: int,
+        year: VintageType,
         group_name: Optional[str],
         *,
         skip_annotations: bool = True,
@@ -672,10 +678,13 @@ class VariableCache:
             skip_subgroup_variables=skip_subgroup_variables,
         )
 
-        def variable_items(variable_dict: Dict) -> Optional[Dict[str, str]]:
+        def variable_items(
+            variable_dict: Dict[str, Any],
+        ) -> Optional[Union[Dict[str, str], float]]:
             if "values" in variable_dict:
-                values = variable_dict["values"]
-                return values.get("item", np.nan)
+                values: Dict[str, Any] = variable_dict["values"]
+                items: Union[Dict[str, str], float] = values.get("item", np.nan)
+                return items
 
             return None
 
@@ -752,7 +761,7 @@ class VariableCache:
         if isinstance(vintage, int):
             vintage = [vintage]
 
-        def _all_variables_eat_404(year: int):
+        def _all_variables_eat_404(year: int) -> DataFrame:
             """
             Skip bad year and return no results.
 
@@ -786,7 +795,7 @@ class VariableCache:
                     df_all_variables[df_all_variables["VARIABLE"] == var_name]
                     for var_name in name
                 ],
-                axis="rows",
+                axis="index",
             )
         else:
             df_name_matches = df_all_variables
@@ -808,7 +817,7 @@ class VariableCache:
     def group_tree(
         self,
         dataset: str,
-        year: int,
+        year: VintageType,
         group_name: Optional[str],
         *,
         skip_annotations: bool = True,
@@ -863,7 +872,12 @@ class VariableCache:
         return root
 
     def group_leaves(
-        self, dataset: str, year: int, name: str, *, skip_annotations: bool = True
+        self,
+        dataset: str,
+        year: VintageType,
+        name: str,
+        *,
+        skip_annotations: bool = True,
     ) -> List[str]:
         """
         Find the leaves of a given group.
@@ -918,8 +932,8 @@ class VariableCache:
     def group_variables(
         self,
         dataset: str,
-        year: int,
-        group_name: str,
+        year: VintageType,
+        group_name: Optional[str],
         *,
         skip_annotations: bool = True,
         skip_subgroup_variables: bool = True,
@@ -969,17 +983,17 @@ class VariableCache:
 
         return sorted(group_variables)
 
-    def __contains__(self, item: Tuple[str, int, str]) -> bool:
+    def __contains__(self, item: Tuple[str, VintageType, str]) -> bool:
         """Magic method behind the `in` operator."""
         source, year, name = item
 
         return name in self._variable_cache[source][year]
 
-    def __getitem__(self, item: Tuple[str, int, str]):
+    def __getitem__(self, item: Tuple[str, VintageType, str]) -> Dict[str, Any]:
         """Magic method behind the `[]` operator."""
         return self.get(*item)
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return he number of elements in the cache."""
         return sum(
             len(names)
@@ -987,12 +1001,12 @@ class VariableCache:
             for names in years.values()
         )
 
-    def keys(self) -> Iterable[Tuple[str, int, str]]:
+    def keys(self) -> Iterable[Tuple[str, VintageType, str]]:
         """Keys, i.e. the names of variables, in the cache."""
         for key, _ in self.items():
             yield key
 
-    def __iter__(self) -> Iterable[Tuple[str, int, str]]:
+    def __iter__(self) -> Iterable[Tuple[str, VintageType, str]]:
         """Return an iterator over the keys."""
         return self.keys()
 
@@ -1001,14 +1015,14 @@ class VariableCache:
         for _, value in self.items():
             yield value
 
-    def items(self) -> Iterable[Tuple[Tuple[str, int, str], dict]]:
+    def items(self) -> Iterable[Tuple[Tuple[str, VintageType, str], dict]]:
         """Items in the mapping from variable name to descpription."""
         for source, values_for_source in self._variable_cache.items():
             for year, values_for_year in values_for_source.items():
                 for name, value in values_for_year.items():
                     yield (source, year, name), value
 
-    def invalidate(self, dataset: str, year: int, name: str):
+    def invalidate(self, dataset: str, year: int, name: str) -> None:
         """Remove an item from the cache."""
         if self._variable_cache[dataset][year].pop(name, None):
             if len(self._variable_cache[dataset][year]) == 0:
@@ -1016,7 +1030,7 @@ class VariableCache:
                 if len(self._variable_cache[dataset]) == 0:
                     self._variable_cache.pop(dataset)
 
-    def clear(self):
+    def clear(self) -> None:
         """
         Clear the entire cache.
 

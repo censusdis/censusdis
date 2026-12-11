@@ -10,7 +10,7 @@ that package with a pandas 2 upper bound.
 Source: https://github.com/censusdis/divintseg
 """
 
-from typing import Any, Iterable, Mapping, Optional, Tuple, Union
+from typing import Iterable, Mapping, Optional, Tuple, Union, overload
 
 import numpy as np
 import pandas as pd
@@ -54,7 +54,7 @@ def _diversity_of_df(
 
     # Compute the fraction of the population in each
     # group. This is also known as p.
-    df_p = df_communities.div(s_total_population, axis="rows")
+    df_p = df_communities.div(s_total_population, axis="index")
 
     # Now let q = 1 - p and compute pq.
     df_pq = df_p * (1 - df_p)
@@ -63,6 +63,14 @@ def _diversity_of_df(
     s_diversity.name = "diversity"
 
     return s_diversity, s_total_population
+
+
+@overload
+def diversity(communities: pd.DataFrame) -> pd.Series: ...
+
+
+@overload
+def diversity(communities: Iterable[float]) -> float: ...
 
 
 def diversity(
@@ -89,13 +97,13 @@ def diversity(
     if isinstance(communities, pd.DataFrame):
         return _diversity_of_df(communities)[0]
     else:
-        return _diversity_of_df(pd.DataFrame([communities]))[0].iloc[0]
+        return float(_diversity_of_df(pd.DataFrame([communities]))[0].iloc[0])
 
 
 def _drop_non_numeric_except(
     df: pd.DataFrame,
-    by: Optional[Any],
-    over: Optional[Any],
+    by: Optional[str],
+    over: Optional[str],
 ) -> pd.DataFrame:
     """
     Drop non-numeric columns except grouping columns.
@@ -133,8 +141,8 @@ def _drop_non_numeric_except(
 
 def integration(
     df_communities: pd.DataFrame,
-    by=None,
-    over=None,
+    by: Optional[str] = None,
+    over: Optional[str] = None,
     *,
     drop_non_numeric: bool = False,
 ) -> pd.DataFrame:
@@ -196,8 +204,8 @@ def integration(
 
 def segregation(
     df_communities: pd.DataFrame,
-    by=None,
-    over=None,
+    by: Optional[str] = None,
+    over: Optional[str] = None,
     *,
     drop_non_numeric: bool = False,
 ) -> pd.DataFrame:
@@ -242,8 +250,8 @@ def segregation(
 
 def di(
     df_communities: pd.DataFrame,
-    by=None,
-    over=None,
+    by: Optional[str] = None,
+    over: Optional[str] = None,
     *,
     add_segregation: bool = False,
     drop_non_numeric: bool = False,
@@ -294,7 +302,7 @@ def di(
     else:
         df_sum_by = df_communities.groupby(by=by).sum(numeric_only=True)
 
-    df_diversity = diversity(df_sum_by)
+    df_diversity, _ = _diversity_of_df(df_sum_by)
 
     df_integration = integration(df_communities, by=by, over=over)
 
@@ -382,7 +390,7 @@ class SimilarityReference:
     def __init__(
         self,
         reference: Union[pd.DataFrame, Mapping[str, Union[int, float]]],
-    ):
+    ) -> None:
         if isinstance(reference, pd.DataFrame):
             self._df_reference = reference
         else:
@@ -417,7 +425,7 @@ class SimilarityReference:
         """
         community_totals = df_communities.sum(axis="columns")
 
-        df_community_fractions = df_communities.div(community_totals, axis="rows")
+        df_community_fractions = df_communities.div(community_totals, axis="index")
 
         df_abs_differences = abs(
             df_community_fractions.sub(self._df_reference_fractions.iloc[0])
@@ -676,7 +684,7 @@ def exposure(
     primary_group_name: str,
     by: str,
     over: str,
-    secondary_group_name: str = None,
+    secondary_group_name: Optional[str] = None,
 ) -> pd.DataFrame:
     """
     Compute the exposure of a group in a community.

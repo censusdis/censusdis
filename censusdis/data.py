@@ -10,6 +10,7 @@ import gzip
 import io
 import warnings
 from logging import getLogger
+from types import TracebackType
 from typing import (
     Dict,
     Iterable,
@@ -18,6 +19,8 @@ from typing import (
     Optional,
     Tuple,
     Union,
+    cast,
+    overload,
 )
 
 import geopandas as gpd
@@ -29,6 +32,7 @@ import censusdis.geography as cgeo
 import censusdis.impl.fetch
 import censusdis.maps as cmap
 from censusdis.datasets import ACS5, DECENNIAL_PUBLIC_LAW_94_171
+from censusdis.geography import BoundGeographyPath
 from censusdis.impl.exceptions import CensusApiException
 from censusdis.impl.fetch import data_from_url
 from censusdis.impl.http import get as http_get
@@ -69,6 +73,14 @@ the values allowed by the filter. For example::
 """
 
 
+@overload
+def _gf2s(geo_filter: None) -> None: ...
+
+
+@overload
+def _gf2s(geo_filter: Union[str, Iterable[str]]) -> str: ...
+
+
 def _gf2s(geo_filter: GeoFilterType) -> Optional[str]:
     """
     Convert a filter to a string.
@@ -79,6 +91,13 @@ def _gf2s(geo_filter: GeoFilterType) -> Optional[str]:
     if geo_filter is None or isinstance(geo_filter, str):
         return geo_filter
     return ",".join(geo_filter)
+
+
+def _require_geo(df: Union[pd.DataFrame, gpd.GeoDataFrame]) -> gpd.GeoDataFrame:
+    """Narrow the result of a download made with `with_geometry=True`."""
+    if not isinstance(df, gpd.GeoDataFrame):
+        raise TypeError(f"Expected a GeoDataFrame but got a {type(df).__name__}.")
+    return df
 
 
 _MAX_VARIABLES_PER_DOWNLOAD = 50
@@ -117,13 +136,13 @@ def _download_multiple(
     vintage: VintageType,
     download_variables: List[str],
     *,
-    query_filter: Dict[str, str],
+    query_filter: Optional[Dict[str, str]],
     api_key: Optional[str],
     census_variables: "VariableCache",
     with_geometry: bool,
     with_geometry_columns: bool,
     tiger_shapefiles_only: bool,
-    row_keys: Union[str, Iterable[str]],
+    row_keys: List[str],
     **kwargs: cgeo.InSpecType,
 ) -> pd.DataFrame:
     """
@@ -237,7 +256,8 @@ def _download_multiple(
             variable_cache=census_variables,
             with_geometry=with_geometry and (ii == 0),
             with_geometry_columns=False,
-            **kwargs,
+            # Geography kwargs never name download's keyword parameters.
+            **kwargs,  # pyrefly: ignore[bad-argument-type]
         )
         for ii, variable_group in enumerate(variable_groups)
     ]
@@ -262,7 +282,8 @@ def _download_multiple(
             with_geometry=with_geometry,
             with_geometry_columns=with_geometry_columns,
             tiger_shapefiles_only=tiger_shapefiles_only,
-            **kwargs,
+            # Geography kwargs never name download's keyword parameters.
+            **kwargs,  # pyrefly: ignore[bad-argument-type]
         )
 
     # If we put in the geometry column, it's not part of the
@@ -395,7 +416,7 @@ def download_lodes(
     vintage: VintageType,
     download_variables: Optional[Union[str, Iterable[str]]] = None,
     version: Optional[str] = None,
-    home_geography: Optional[Union[bool, Dict[str, str]]] = None,
+    home_geography: Optional[Union[bool, Mapping[str, cgeo.InSpecType]]] = None,
     with_geometry: bool = False,
     with_geometry_columns: bool = False,
     tiger_shapefiles_only: bool = False,
@@ -456,6 +477,10 @@ def download_lodes(
             home_geography = None
 
     bound_path = cgeo.PathSpec.partial_prefix_match(dataset, vintage, **kwargs)
+    if bound_path is None:
+        raise CensusApiException(
+            f"Unable to match the geography specification {kwargs} for {dataset}."
+        )
     geo_bindings = bound_path.bindings
 
     state = geo_bindings["state"]
@@ -499,7 +524,7 @@ def download_lodes(
 
     # Map the geographies to the conventions censusdis uses.
 
-    def map_geo_cols(*, from_prefix: str, to_suffix: str = ""):
+    def map_geo_cols(*, from_prefix: str, to_suffix: str = "") -> None:
         df_lodes[f"STATE{to_suffix}"] = df_lodes[f"{from_prefix}geocode"].str[:2]
         df_lodes[f"COUNTY{to_suffix}"] = df_lodes[f"{from_prefix}geocode"].str[2:5]
         df_lodes[f"TRACT{to_suffix}"] = df_lodes[f"{from_prefix}geocode"].str[5:11]
@@ -535,6 +560,11 @@ def download_lodes(
             home_bound_path = cgeo.PathSpec.partial_prefix_match(
                 dataset, vintage, **home_geography
             )
+            if home_bound_path is None:
+                raise CensusApiException(
+                    f"Unable to match the home geography specification {home_geography} "
+                    f"for {dataset}."
+                )
             home_geo_bindings = home_bound_path.bindings
 
             for geo, binding in home_geo_bindings.items():
@@ -553,19 +583,23 @@ def download_lodes(
         df_lodes = df_lodes[criteria]
 
     if download_variables is None:
-        download_variables = [
+        lodes_variables = [
             col
             for col in df_lodes.columns
             if pd.api.types.is_numeric_dtype(df_lodes[col].dtype)
         ]
+    elif isinstance(download_variables, str):
+        lodes_variables = [download_variables]
+    else:
+        lodes_variables = list(download_variables)
 
     # Group based on group keys.
-    df_lodes = df_lodes.groupby(group_keys)[download_variables].sum().reset_index()
+    df_lodes = df_lodes.groupby(group_keys)[lodes_variables].sum().reset_index()
 
     if with_geometry:
         # We need to get the geometry and merge it in.
         geo_level = bound_path.path_spec.path[-1]
-        shapefile_scope = bound_path.bindings[bound_path.path_spec.path[0]]
+        shapefile_scope = _gf2s(bound_path.bindings[bound_path.path_spec.path[0]])
 
         gdf_data = add_geography(
             df_lodes,
@@ -577,6 +611,8 @@ def download_lodes(
         )
 
         if remove_water:
+            if not isinstance(vintage, int):
+                raise ValueError("`remove_water=True` requires an integer vintage.")
             gdf_data = clip_water(gdf_data, vintage)
 
         return gdf_data
@@ -603,6 +639,8 @@ def download(
     api_key: Optional[str] = None,
     variable_cache: Optional["VariableCache"] = None,
     row_keys: Optional[Union[str, Iterable[str]]] = None,
+    version: Optional[str] = None,
+    home_geography: Optional[Union[bool, Mapping[str, cgeo.InSpecType]]] = None,
     **kwargs: cgeo.InSpecType,
 ) -> Union[pd.DataFrame, gpd.GeoDataFrame]:
     """
@@ -708,6 +746,13 @@ def download(
         An optional set of identifier keys to help merge together requests for more than the census API limit of
         50 variables per query. These keys are useful for census datasets such as the Current Population Survey
         where the geographic identifiers do not uniquely identify each row.
+    version
+        For LODES data sets only, the LODES version to download. The default
+        is `"LODES8"`.
+    home_geography
+        For LODES origin-destination data sets only, the home geography to
+        group the results by. `True` uses the same geography as `kwargs`;
+        a dictionary of geography keywords specifies a different one.
     kwargs
         A specification of the geometry that we want data for. For example,
         `state = "*", county = "*"` will download county-level data for
@@ -732,8 +777,15 @@ def download(
             with_geometry=with_geometry,
             with_geometry_columns=with_geometry_columns,
             tiger_shapefiles_only=tiger_shapefiles_only,
+            version=version,
+            home_geography=home_geography,
             remove_water=remove_water,
             **kwargs,
+        )
+
+    if version is not None or home_geography is not None:
+        raise ValueError(
+            "`version` and `home_geography` are only supported for LODES data sets."
         )
 
     if download_contained_within is not None:
@@ -762,9 +814,10 @@ def download(
     if variable_cache is None:
         variable_cache = variables
 
-    # Ensure list operations work
-    if row_keys:
-        row_keys = list(row_keys)
+    # Ensure list operations work. A single string is one key, not a list of characters.
+    row_key_list: List[str] = (
+        [row_keys] if isinstance(row_keys, str) else list(row_keys) if row_keys else []
+    )
 
     # The side effect here is to prime the cache.
     cgeo.geo_path_snake_specs(dataset, vintage)
@@ -789,7 +842,7 @@ def download(
         variable_cache=variable_cache,
     )
 
-    if len(download_variables) <= _MAX_VARIABLES_PER_DOWNLOAD and row_keys:
+    if len(download_variables) <= _MAX_VARIABLES_PER_DOWNLOAD and row_key_list:
         warnings.warn(
             "\n The row_keys argument is intended to be used only when the number of requested"
             "\n variables exceeds the Census defined limit of 50"
@@ -808,7 +861,7 @@ def download(
             with_geometry=with_geometry,
             with_geometry_columns=with_geometry_columns,
             tiger_shapefiles_only=tiger_shapefiles_only,
-            row_keys=row_keys,
+            row_keys=row_key_list,
             **kwargs,
         )
 
@@ -816,8 +869,8 @@ def download(
     # That way we fail fast if a field is not known.
     _prefetch_variable_types(dataset, vintage, download_variables, variable_cache)
     # Also check that the row_keys, if supplied, are present in the dataset
-    if row_keys:
-        _prefetch_variable_types(dataset, vintage, row_keys, variable_cache)
+    if row_key_list:
+        _prefetch_variable_types(dataset, vintage, row_key_list, variable_cache)
 
     # If we were given a list, join it together into
     # a comma-separated string.
@@ -852,7 +905,7 @@ def _download_remote(
     remove_water: bool,
     api_key: Optional[str],
     variable_cache: "VariableCache",
-    **kwargs,
+    **kwargs: str,
 ) -> Union[pd.DataFrame, gpd.GeoDataFrame]:
     """
     Make the actual remote call to download the data.
@@ -950,7 +1003,7 @@ def _download_remote(
     if with_geometry:
         # We need to get the geometry and merge it in.
         geo_level = bound_path.path_spec.path[-1]
-        shapefile_scope = bound_path.bindings[bound_path.path_spec.path[0]]
+        shapefile_scope = _gf2s(bound_path.bindings[bound_path.path_spec.path[0]])
 
         gdf_data = add_geography(
             df_data,
@@ -962,6 +1015,8 @@ def _download_remote(
         )
 
         if remove_water:
+            if not isinstance(vintage, int):
+                raise ValueError("`remove_water=True` requires an integer vintage.")
             gdf_data = clip_water(gdf_data, vintage)
 
         return gdf_data
@@ -1127,6 +1182,9 @@ def _parse_download_variables(
     -------
         The fully expanded list of variables to download.
     """
+    if variable_cache is None:
+        variable_cache = variables
+
     # Turn the variables we were given into a list if they are not already.
     if download_variables is None:
         download_variables = []
@@ -1220,7 +1278,9 @@ def census_table_url(
     return url, params, bound_path
 
 
-def _bind_path_if_possible(dataset, vintage, **kwargs):
+def _bind_path_if_possible(
+    dataset: str, vintage: VintageType, **kwargs: cgeo.InSpecType
+) -> BoundGeographyPath:
     """
     Bind the path if possible.
 
@@ -1301,7 +1361,13 @@ def geography_names(
         A dataframe with columns specifying the geography and one for the name.
         All column names will be in ALL CAPS.
     """
-    df = download(dataset, vintage, ["NAME"], **kwargs)
+    df = download(
+        dataset,
+        vintage,
+        ["NAME"],
+        # Geography kwargs never name download's keyword parameters.
+        **kwargs,  # pyrefly: ignore[bad-argument-type]
+    )
 
     return df
 
@@ -1339,9 +1405,9 @@ variables = VariableCache()
 def _intersecting_geos_kws(
     dataset: str,
     vintage: VintageType,
-    containing_geo_kwargs: cgeo.InSpecType,
+    containing_geo_kwargs: Mapping[str, cgeo.InSpecType],
     **kwargs: cgeo.InSpecType,
-) -> cgeo.InSpecType:
+) -> Dict[str, cgeo.InSpecType]:
     """
     Construct geography keywords for intersecting geographies.
 
@@ -1382,8 +1448,15 @@ def _intersecting_geos_kws(
         return kwargs
 
     # Download the geometry of the outer scope.
-    gdf_within = download(
-        dataset, vintage, ["NAME"], with_geometry=True, **containing_geo_kwargs
+    gdf_within = _require_geo(
+        download(
+            dataset,
+            vintage,
+            ["NAME"],
+            with_geometry=True,
+            # Geography kwargs never name download's keyword parameters.
+            **containing_geo_kwargs,  # pyrefly: ignore[bad-argument-type]
+        )
     )
 
     # See if we can find a matching path spec.
@@ -1394,8 +1467,15 @@ def _intersecting_geos_kws(
 
     containing_geo_kwargs = {first_binding[0]: first_binding[1]}
 
-    gdf_first_binding = download(
-        dataset, vintage, ["NAME"], with_geometry=True, **containing_geo_kwargs
+    gdf_first_binding = _require_geo(
+        download(
+            dataset,
+            vintage,
+            ["NAME"],
+            with_geometry=True,
+            # Geography kwargs never name download's keyword parameters.
+            **containing_geo_kwargs,  # pyrefly: ignore[bad-argument-type]
+        )
     )
 
     # Which of the first binding geographies intersect
@@ -1432,7 +1512,7 @@ def _intersecting_geos_kws(
 class ContainedWithin:
     """A representation of a geography that we want to query some other geographies that are contained within."""
 
-    def __init__(self, area_threshold: float = 0.8, **kwargs: cgeo.InSpecType):
+    def __init__(self, area_threshold: float = 0.8, **kwargs: cgeo.InSpecType) -> None:
         """
         Construct a representation of a geography that we want to query some other geographies contained within.
 
@@ -1449,7 +1529,7 @@ class ContainedWithin:
         self._area_threshold = area_threshold
         self._containing_kwargs = kwargs
 
-    def __eq__(self, other) -> bool:
+    def __eq__(self, other: object) -> bool:
         """Are two objects equal."""
         if not isinstance(other, ContainedWithin):
             return False
@@ -1469,7 +1549,12 @@ class ContainedWithin:
         """
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+    def __exit__(
+        self,
+        exc_type: Optional[type[BaseException]],
+        exc_val: Optional[BaseException],
+        exc_tb: Optional[TracebackType],
+    ) -> None:
         """Exit the context."""
         pass
 
@@ -1583,30 +1668,40 @@ class ContainedWithin:
             dataset, vintage, self._containing_kwargs, **kwargs
         )
 
-        gdf = download(
-            dataset,
-            vintage,
-            download_variables,
-            group=group,
-            leaves_of_group=leaves_of_group,
-            set_to_nan=set_to_nan,
-            skip_annotations=skip_annotations,
-            query_filter=query_filter,
-            with_geometry=True,
-            with_geometry_columns=with_geometry_columns,
-            tiger_shapefiles_only=tiger_shapefiles_only,
-            remove_water=remove_water,
-            api_key=api_key,
-            variable_cache=variable_cache,
-            row_keys=row_keys,
-            **geos_kwargs,
+        gdf = _require_geo(
+            download(
+                dataset,
+                vintage,
+                download_variables,
+                group=group,
+                leaves_of_group=leaves_of_group,
+                set_to_nan=set_to_nan,
+                skip_annotations=skip_annotations,
+                query_filter=query_filter,
+                with_geometry=True,
+                with_geometry_columns=with_geometry_columns,
+                tiger_shapefiles_only=tiger_shapefiles_only,
+                remove_water=remove_water,
+                api_key=api_key,
+                variable_cache=variable_cache,
+                row_keys=row_keys,
+                # Geography kwargs never name download's keyword parameters.
+                **geos_kwargs,  # pyrefly: ignore[bad-argument-type]
+            )
         )
 
         # See which of these geometries are mostly contained by
         # the geography we want to be within.
 
-        gdf_container = download(
-            dataset, vintage, ["NAME"], with_geometry=True, **self._containing_kwargs
+        gdf_container = _require_geo(
+            download(
+                dataset,
+                vintage,
+                ["NAME"],
+                with_geometry=True,
+                # Geography kwargs never name download's keyword parameters.
+                **self._containing_kwargs,  # pyrefly: ignore[bad-argument-type]
+            )
         ).drop("NAME", axis="columns")
 
         gdf_contained = cmap.sjoin_mostly_contains(
@@ -1735,7 +1830,9 @@ def add_inferred_geography(
             .apply(
                 lambda df_group: add_inferred_geography(
                     df_group,
-                    df_group.name,
+                    # `apply` sets each group's `name` to its key; the stubs read
+                    # `.name` as a column.
+                    cast(int, df_group.name),
                     with_geometry_columns=with_geometry_columns,
                     tiger_shapefiles_only=tiger_shapefiles_only,
                 ),
@@ -1778,7 +1875,9 @@ def add_inferred_geography(
             lambda g: add_geography(
                 g,
                 year,
-                g.name,
+                # `apply` sets each group's `name` to its key; the stubs read
+                # `.name` as a column.
+                cast(str, g.name),
                 geo_level,
                 with_geometry_columns=with_geometry_columns,
                 tiger_shapefiles_only=tiger_shapefiles_only,

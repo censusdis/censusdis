@@ -20,7 +20,7 @@ from censusdis.states import NJ, NY
 class LodesUnitTestCase(unittest.TestCase):
     """Test LODES transformations without downloading remote data."""
 
-    def test_default_variables_exclude_string_geographies(self):
+    def test_default_variables_exclude_string_geographies(self) -> None:
         """Select only numeric measures when download variables are omitted."""
         csv_content = (
             b"w_geocode,C000,createdate\n"
@@ -52,37 +52,37 @@ class LodesUnitTestCase(unittest.TestCase):
 class LodesTestCase(unittest.TestCase):
     """Test downloading LODES data."""
 
-    def test_download_lodes_state(self):
+    def test_download_lodes_state(self) -> None:
         """Test download_lodes() for a single state."""
         df_lodes = ced.download(LODES_WAC_S000_JT05, 2020, state=NJ)
 
         self.assertEqual((1, 52), df_lodes.shape)
 
-    def test_download_lodes_state_with_geometry(self):
+    def test_download_lodes_state_with_geometry(self) -> None:
         """Test download_lodes() for a single state."""
         df_lodes = ced.download(LODES_WAC_S000_JT05, 2020, state=NJ, with_geometry=True)
 
         self.assertEqual((1, 53), df_lodes.shape)
 
-    def test_download_lodes_county(self):
+    def test_download_lodes_county(self) -> None:
         """Test download_lodes() for a single county."""
         df_lodes = ced.download(LODES_RAC_SI03_JT03, 2020, state=NJ, county=ESSEX)
 
         self.assertEqual((1, 43), df_lodes.shape)
 
-    def test_download_lodes_counties(self):
+    def test_download_lodes_counties(self) -> None:
         """Test download_lodes() for all counties in a state."""
         df_lodes = ced.download(LODES_RAC_SI03_JT03, 2020, state=NJ, county="*")
 
         self.assertEqual((21, 43), df_lodes.shape)
 
-    def test_download_lodes_tracts_in_state(self):
+    def test_download_lodes_tracts_in_state(self) -> None:
         """Test download_lodes() for all tracts in a state."""
         df_lodes = ced.download(LODES_WAC_S000_JT05, 2020, state=NJ, tract="*")
 
         self.assertEqual((537, 54), df_lodes.shape)
 
-    def test_download_lodes_state_to_state_main(self):
+    def test_download_lodes_state_to_state_main(self) -> None:
         """Test from state to itself."""
         df_lodes = ced.download(LODES_OD_MAIN_JT00, 2020, state=NJ, home_geography=True)
 
@@ -96,7 +96,7 @@ class LodesTestCase(unittest.TestCase):
         self.assertTrue((df_lodes["STATE"] == NJ).all())
         self.assertTrue((df_lodes["STATE_H"] == NJ).all())
 
-    def test_download_lodes_anywhere_to_state_aux(self):
+    def test_download_lodes_anywhere_to_state_aux(self) -> None:
         """Test work in state from home in all states."""
         df_lodes = ced.download(
             LODES_OD_AUX_JT00,
@@ -112,7 +112,7 @@ class LodesTestCase(unittest.TestCase):
         # Residences in all states.
         self.assertEqual(50, len(df_lodes["STATE_H"].unique()))
 
-    def test_download_lodes_state_to_state_aux_one_pair(self):
+    def test_download_lodes_state_to_state_aux_one_pair(self) -> None:
         """Test from state to another."""
         df_lodes = ced.download(
             LODES_OD_AUX_JT00, 2020, state=NJ, home_geography=dict(state=NY)
@@ -125,7 +125,7 @@ class LodesTestCase(unittest.TestCase):
         self.assertTrue((df_lodes["STATE"] == NJ).all())
         self.assertTrue((df_lodes["STATE_H"] == NY).all())
 
-    def test_download_lodes_county_to_county(self):
+    def test_download_lodes_county_to_county(self) -> None:
         """Test download_lodes()."""
         df_lodes = ced.download(
             LODES_OD_MAIN_JT00, 2020, state=NJ, county="*", home_geography=True
@@ -142,7 +142,7 @@ class LodesTestCase(unittest.TestCase):
         # All pairs of 21 counties occur.
         self.assertEqual((21 * 21, 14), df_lodes.shape)
 
-    def test_download_lodes_one_county_from_all_counties_in_state(self):
+    def test_download_lodes_one_county_from_all_counties_in_state(self) -> None:
         """Test people commuting from all counties to one."""
         df_lodes = ced.download(
             LODES_OD_MAIN_JT00,
@@ -163,7 +163,7 @@ class LodesTestCase(unittest.TestCase):
         # To one county from 21 counties.
         self.assertEqual((21, 14), df_lodes.shape)
 
-    def test_download_lodes_tracts_in_county(self):
+    def test_download_lodes_tracts_in_county(self) -> None:
         """Test download_lodes() for all tracts in a county to the same."""
         df_lodes = ced.download(
             LODES_OD_AUX_JT00, 2020, state=NJ, county=ESSEX, tract="*"
@@ -171,7 +171,7 @@ class LodesTestCase(unittest.TestCase):
 
         self.assertEqual((28465, 17), df_lodes.shape)
 
-    def test_download_lodes_blocks_in_county(self):
+    def test_download_lodes_blocks_in_county(self) -> None:
         """Test download_lodes() for all blocks in a county to the same."""
         df_lodes = ced.download(
             LODES_OD_AUX_JT00, 2020, state=NJ, county=ESSEX, block="*"

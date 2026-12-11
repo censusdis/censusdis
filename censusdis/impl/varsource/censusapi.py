@@ -4,7 +4,7 @@
 from typing import Any, Dict, List, Optional
 
 from censusdis.impl.fetch import json_from_url
-from censusdis.impl.varsource.base import VariableSource
+from censusdis.impl.varsource.base import VariableSource, VintageType
 
 
 class CensusApiVariableSource(VariableSource):
@@ -17,14 +17,16 @@ class CensusApiVariableSource(VariableSource):
     """
 
     @staticmethod
-    def _url_part(dataset: str, year: int):
+    def _url_part(dataset: str, year: VintageType) -> str:
         if not isinstance(year, int):
             return f"{dataset}"
 
         return f"{year}/{dataset}"
 
     @staticmethod
-    def variables_url(dataset: str, year: int, response_format: str = "json") -> str:
+    def variables_url(
+        dataset: str, year: VintageType, response_format: str = "json"
+    ) -> str:
         """
         Construct the URL to fetch metadata about all variables.
 
@@ -49,7 +51,9 @@ class CensusApiVariableSource(VariableSource):
         )
 
     @staticmethod
-    def url(dataset: str, year: int, name: str, response_format: str = "json") -> str:
+    def url(
+        dataset: str, year: VintageType, name: str, response_format: str = "json"
+    ) -> str:
         """
         Construct the URL to fetch metadata about a variable.
 
@@ -80,7 +84,7 @@ class CensusApiVariableSource(VariableSource):
     @staticmethod
     def group_url(
         dataset: str,
-        year: int,
+        year: VintageType,
         group_name: Optional[str] = None,
     ) -> str:
         """
@@ -118,7 +122,7 @@ class CensusApiVariableSource(VariableSource):
         )
 
     @staticmethod
-    def all_groups_url(dataset: str, year: int) -> str:
+    def all_groups_url(dataset: str, year: VintageType) -> str:
         """
         Get the URL to fetch the names of all groups.
 
@@ -135,19 +139,19 @@ class CensusApiVariableSource(VariableSource):
         """
         return f"https://api.census.gov/data/{CensusApiVariableSource._url_part(dataset, year)}/groups.json"
 
-    def get(self, dataset: str, year: int, name: str) -> Dict[str, Any]:
+    def get(self, dataset: str, year: VintageType, name: str) -> Dict[str, Any]:
         """Get info on a dataset via a remote query to the U.S. Census API."""
         url = self.url(dataset, year, name)
-        value = json_from_url(url)
+        value: Dict[str, Any] = json_from_url(url)
 
         return value
 
     def get_group(
-        self, dataset: str, year: int, name: Optional[str]
+        self, dataset: str, year: VintageType, name: Optional[str]
     ) -> Dict[str, Dict]:
         """Get info on the groups in a dataset via a remote query to the U.S. Census API."""
         url = self.group_url(dataset, year, name)
-        value = json_from_url(url)
+        value: Dict[str, Dict] = json_from_url(url)
 
         # Filter out psuedo-variables like 'for' and 'in'.
         value["variables"] = {
@@ -163,10 +167,10 @@ class CensusApiVariableSource(VariableSource):
 
         return value
 
-    def get_all_groups(self, dataset: str, year: int) -> Dict[str, List]:
+    def get_all_groups(self, dataset: str, year: VintageType) -> Dict[str, List]:
         """Get info on all the groups in a dataset via a remote query to the U.S. Census API."""
         url = self.all_groups_url(dataset, year)
-        value = json_from_url(url)
+        value: Dict[str, List] = json_from_url(url)
 
         return value
 
@@ -177,6 +181,6 @@ class CensusApiVariableSource(VariableSource):
         else:
             url = "https://api.census.gov/data.json"
 
-        json = json_from_url(url)
+        json: Dict[str, Any] = json_from_url(url)
 
         return json

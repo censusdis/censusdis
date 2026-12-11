@@ -7,8 +7,10 @@ from pathlib import Path
 from shutil import rmtree
 from typing import Any
 
+import geopandas as gpd
 import matplotlib.pyplot as plt
 import skimage.io
+from matplotlib.figure import Figure
 from skimage.metrics import structural_similarity as ssim
 
 from censusdis.cli.yamlspec import DataSpec, PlotSpec
@@ -30,7 +32,7 @@ class PlotSpecTestCase(unittest.TestCase):
 
         cls.expected_dir = Path(__file__).parent / "expected" / sys.platform
 
-    def test_load_plotspec1(self):
+    def test_load_plotspec1(self) -> None:
         """Test loading a plotspec."""
         spec = PlotSpec.load_yaml(self.plot_spec_directory / "plotspec1.yaml")
 
@@ -40,7 +42,7 @@ class PlotSpecTestCase(unittest.TestCase):
 
         self.assertEqual(PlotSpec(variable="B25003I_002E"), spec)
 
-    def test_load_plotspec2(self):
+    def test_load_plotspec2(self) -> None:
         """Test loading a plotspec."""
         spec = PlotSpec.load_yaml(self.plot_spec_directory / "plotspec2.yaml")
 
@@ -60,8 +62,8 @@ class PlotSpecTestCase(unittest.TestCase):
         )
 
     def assert_structurally_similar(
-        self, file0, file1, threshold: float = 0.98, msg: Any = None
-    ):
+        self, file0: Path, file1: Path, threshold: float = 0.98, msg: Any = None
+    ) -> None:
         """
         Assert that the images stored in two files are structurally similar.
 
@@ -88,9 +90,10 @@ class PlotSpecTestCase(unittest.TestCase):
 
             self.assertGreater(similarity, threshold, msg=msg)
 
-    def test_plot(self):
+    def test_plot(self) -> None:
         """Test plotting."""
         plot_spec = PlotSpec.load_yaml(self.plot_spec_directory / "plotspec2.yaml")
+        self.assertIsInstance(plot_spec, PlotSpec)
         data_spec: DataSpec = DataSpec.load_yaml(
             self.data_spec_directory / "dataspec2.yaml"
         )
@@ -100,9 +103,11 @@ class PlotSpecTestCase(unittest.TestCase):
         output_file = self.output_dir / png_file_name
 
         gdf = data_spec.download()
+        assert isinstance(gdf, gpd.GeoDataFrame)
 
         ax = plot_spec.plot(gdf)
         fig = ax.get_figure()
+        assert isinstance(fig, Figure)
 
         fig.savefig(output_file)
         plt.close(fig)

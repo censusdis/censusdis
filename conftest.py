@@ -1,6 +1,7 @@
 """Shared pytest configuration for tests that use the Census API."""
 
 import os
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -33,7 +34,7 @@ def _is_missing_census_api_key_response(response: requests.Response) -> bool:
 @pytest.fixture(autouse=True)
 def skip_census_api_queries_without_key(
     monkeypatch: pytest.MonkeyPatch,
-):
+) -> Iterator[None]:
     """Skip a test when Census rejects its live query for lacking an API key."""
     original_request = requests.sessions.Session.request
 

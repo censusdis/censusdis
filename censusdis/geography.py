@@ -20,6 +20,7 @@ from typing import (
 
 from .impl.exceptions import CensusApiException
 from .impl.fetch import json_from_url
+from .impl.varsource.base import VintageType
 
 InSpecType = Union[str, Iterable[str]]
 
@@ -41,7 +42,7 @@ class PathSpec:
     # key you can't successfully call __init___.
     __init_key = object()
 
-    def __init__(self, path: Iterable[str], init_key: Optional[Any] = None):
+    def __init__(self, path: Iterable[str], init_key: Optional[Any] = None) -> None:
         if init_key is not PathSpec.__init_key:
             raise ValueError(
                 "CanonicalGeographies cannot be created directly. "
@@ -51,26 +52,26 @@ class PathSpec:
 
         self._path = list(path)
 
-    def __str__(self):
+    def __str__(self) -> str:
         """Convert to a string."""
         return ":".join(self._path)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         """Generate a representation."""
         quoted_path = (f'"{c}"' for c in self._path)
         return f"PathSpec([{', '.join(quoted_path)}])"
 
-    def __len__(self):
+    def __len__(self) -> int:
         """How many components are in the path."""
         return len(self._path)
 
     @property
-    def path(self):
+    def path(self) -> list[str]:
         """The path."""
         return self._path
 
     @staticmethod
-    def _u2s(**kwargs):
+    def _u2s(**kwargs: InSpecType) -> Dict[str, InSpecType]:
         return {k.replace("_", " "): v for k, v in kwargs.items()}
 
     def _partial_match(
@@ -95,10 +96,12 @@ class PathSpec:
 
         return match
 
-    def _full_match(self, **kwargs):
-        return self._partial_match(**kwargs) and len(kwargs) == len(self._path)
+    def _full_match(self, **kwargs: InSpecType) -> bool:
+        return self._partial_match(is_prefix=True, **kwargs) and len(kwargs) == len(
+            self._path
+        )
 
-    def fill_in(self, **kwargs: InSpecType) -> InSpecType:
+    def fill_in(self, **kwargs: InSpecType) -> Dict[str, InSpecType]:
         """
         Fill in missing levels in a partial specification.
 
@@ -107,7 +110,7 @@ class PathSpec:
         """
         if not self._partial_match(is_prefix=False, **kwargs):
             raise ValueError("Must be at least a partial match to fill in.")
-        reversed_result = {}
+        reversed_result: Dict[str, InSpecType] = {}
         matching = False
         kwargs = self._u2s(**kwargs)
 
@@ -126,7 +129,11 @@ class PathSpec:
 
     @classmethod
     def partial_matches(
-        cls, dataset: str, year: int, is_prefix=True, **kwargs: InSpecType
+        cls,
+        dataset: str,
+        year: VintageType,
+        is_prefix: bool = True,
+        **kwargs: InSpecType,
     ) -> List["BoundGeographyPath"]:
         """Find all partial matches for the path."""
         kwargs = PathSpec._u2s(**kwargs)
@@ -139,7 +146,7 @@ class PathSpec:
 
     @classmethod
     def partial_prefix_match(
-        cls, dataset: str, year: int, **kwargs: InSpecType
+        cls, dataset: str, year: VintageType, **kwargs: InSpecType
     ) -> Optional["BoundGeographyPath"]:
         """Find the minimal partial prefix match."""
         matches = cls.partial_matches(dataset, year, is_prefix=True, **kwargs)
@@ -153,7 +160,9 @@ class PathSpec:
         return min_bgp
 
     @classmethod
-    def full_match(cls, dataset: str, year: int, **kwargs: InSpecType):
+    def full_match(
+        cls, dataset: str, year: VintageType, **kwargs: InSpecType
+    ) -> "tuple[str, PathSpec] | tuple[None, None]":
         """Find a full match."""
         full_matches = [
             (num, path_spec)
@@ -169,7 +178,7 @@ class PathSpec:
         return full_matches[0]
 
     @classmethod
-    def by_number(cls, dataset: str, year: int, num: str):
+    def by_number(cls, dataset: str, year: VintageType, num: str) -> "PathSpec | None":
         """
         Get the path spec for a given U.S. Census numerical geography code.
 
@@ -178,7 +187,7 @@ class PathSpec:
         return cls.get_path_specs(dataset, year).get(num, None)
 
     @staticmethod
-    def _geo_url(dataset: str, year: int) -> str:
+    def _geo_url(dataset: str, year: VintageType) -> str:
         if isinstance(year, int):
             return f"https://api.census.gov/data/{year}/{dataset}/geography.json"
         else:
@@ -190,7 +199,7 @@ class PathSpec:
         return PathSpec([], PathSpec.__init_key)
 
     @staticmethod
-    def _fetch_path_specs(dataset: str, year: int) -> Dict[str, "PathSpec"]:
+    def _fetch_path_specs(dataset: str, year: VintageType) -> Dict[str, "PathSpec"]:
         url = PathSpec._geo_url(dataset, year)
 
         try:
@@ -214,21 +223,21 @@ class PathSpec:
 
         return path_specs
 
-    _PATH_SPECS_BY_DATASET_YEAR: DefaultDict[str, Dict[int, Dict[str, "PathSpec"]]] = (
+    _PATH_SPECS_BY_DATASET_YEAR: DefaultDict[
+        str, Dict[VintageType, Dict[str, "PathSpec"]]
+    ] = defaultdict(dict)
+
+    _PATH_SPEC_SNAKE_MAP: DefaultDict[str, Dict[VintageType, Dict[str, str]]] = (
         defaultdict(dict)
     )
-
-    _PATH_SPEC_SNAKE_MAP: DefaultDict[str, Dict[int, Dict[str, str]]] = defaultdict(
-        dict
-    )
-    _PATH_SPEC_SNAKE_INV_MAP: DefaultDict[str, Dict[int, Dict[str, str]]] = defaultdict(
-        dict
+    _PATH_SPEC_SNAKE_INV_MAP: DefaultDict[str, Dict[VintageType, Dict[str, str]]] = (
+        defaultdict(dict)
     )
 
     _LODES_PATH_SPECS: Optional[Dict[str, "PathSpec"]] = None
 
     @staticmethod
-    def get_path_specs(dataset: str, vintage: int) -> Dict[str, "PathSpec"]:
+    def get_path_specs(dataset: str, vintage: VintageType) -> Dict[str, "PathSpec"]:
         """Fetch all the path specifications for the given dataset and vintage."""
         if dataset.startswith("lodes/"):
             # Special case for the LODES data sets, which go down a completely
@@ -277,7 +286,7 @@ class PathSpec:
 class BoundGeographyPath:
     """A fully bound geography path."""
 
-    def __init__(self, num: str, path_spec: PathSpec, **kwargs: InSpecType):
+    def __init__(self, num: str, path_spec: PathSpec, **kwargs: InSpecType) -> None:
         """
         Initialize a bound geography path.
 
@@ -331,10 +340,10 @@ class EnvironmentApiKey:
 
     _env_var = "US_CENSUS_API_KEY"
 
-    _api_key = None
+    _api_key: ClassVar[Optional[str]] = None
 
     @classmethod
-    def api_key(cls):
+    def api_key(cls) -> Optional[str]:
         """
         Determine the API key we should use.
 
@@ -367,7 +376,7 @@ class CensusGeographyQuerySpec:
     """A specification for a geography query."""
 
     dataset: str
-    year: int
+    year: VintageType
     variables: List[str]
     bound_path: BoundGeographyPath
     api_key: Optional[str] = None
@@ -377,11 +386,11 @@ class CensusGeographyQuerySpec:
     def __init__(
         self,
         dataset: str,
-        year: int,
+        year: VintageType,
         variables: List[str],
         bound_path: BoundGeographyPath,
         api_key: Optional[str] = None,
-    ):
+    ) -> None:
         """
         Construct a geographic query.
 
@@ -394,7 +403,8 @@ class CensusGeographyQuerySpec:
             in :py:mod:`censusdis.datasets`.
         year
             The vintage to download data for. For most data sets this is
-            an integer year, for example, `2020`.
+            an integer year, for example, `2020`. For a timeseries data set,
+            pass the string `'timeseries'`.
         variables
             The variables to download.
         bound_path
@@ -481,7 +491,7 @@ class CensusGeographyQuerySpec:
         return url, params
 
 
-def geo_path_specs(dataset: str, year: int) -> Dict[str, List[str]]:
+def geo_path_specs(dataset: str, year: VintageType) -> Dict[str, List[str]]:
     """Construct a map of all known path specs for a given data set and year."""
     return {
         name: [c for c in path_spec.path]
@@ -489,17 +499,17 @@ def geo_path_specs(dataset: str, year: int) -> Dict[str, List[str]]:
     }
 
 
-def path_component_to_snake(dataset: str, year: int, component: str) -> str:
+def path_component_to_snake(dataset: str, year: VintageType, component: str) -> str:
     """Convert path components to snake case."""
     return PathSpec._PATH_SPEC_SNAKE_INV_MAP[dataset][year].get(component, component)
 
 
-def path_component_from_snake(dataset: str, year: int, component: str) -> str:
+def path_component_from_snake(dataset: str, year: VintageType, component: str) -> str:
     """Convert path components out of snake case."""
     return PathSpec._PATH_SPEC_SNAKE_MAP[dataset][year].get(component, component)
 
 
-def geo_path_snake_specs(dataset: str, year: int) -> Dict[str, List[str]]:
+def geo_path_snake_specs(dataset: str, year: VintageType) -> Dict[str, List[str]]:
     """Construc a map to snake case for all know geo path specs."""
     return {
         name: [path_component_to_snake(dataset, year, c) for c in path_spec.path]

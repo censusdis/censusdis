@@ -13,15 +13,15 @@ from censusdis import CensusApiException
 class TestFilters(unittest.TestCase):
     """Test that we can properly convert geo filters to strings."""
 
-    def test_filter_none(self):
+    def test_filter_none(self) -> None:
         """Test the None arg."""
         self.assertIsNone(ced._gf2s(None))
 
-    def test_filter_str(self):
+    def test_filter_str(self) -> None:
         """Test with a string."""
         self.assertEqual("013", ced._gf2s("013"))
 
-    def test_filter_list(self):
+    def test_filter_list(self) -> None:
         """Test with a list."""
         self.assertEqual("013", ced._gf2s(["013"]))
         self.assertEqual("013,014", ced._gf2s(["013", "014"]))
@@ -35,7 +35,7 @@ class InferGeoTestCase(unittest.TestCase):
         """Set up before each test."""
         self.year = 2020
 
-    def test_infer_geo_state(self):
+    def test_infer_geo_state(self) -> None:
         """Match in a df with state only."""
         df = pd.DataFrame([["34"]], columns=["STATE"])
 
@@ -43,7 +43,7 @@ class InferGeoTestCase(unittest.TestCase):
 
         self.assertEqual("state", geo)
 
-    def test_infer_geo_county(self):
+    def test_infer_geo_county(self) -> None:
         """Match in a df with state and county."""
         df = pd.DataFrame([["34", "013"]], columns=["STATE", "COUNTY"])
 
@@ -51,7 +51,7 @@ class InferGeoTestCase(unittest.TestCase):
 
         self.assertEqual("county", geo)
 
-    def test_infer_geo_bg(self):
+    def test_infer_geo_bg(self) -> None:
         """Match in a df with state, county, tract and block group."""
         df = pd.DataFrame(
             [["34", "013", "019400", "1"]],
@@ -62,14 +62,14 @@ class InferGeoTestCase(unittest.TestCase):
 
         self.assertEqual("block group", geo)
 
-    def test_infer_geo_no_match_county(self):
+    def test_infer_geo_no_match_county(self) -> None:
         """County without state is ambiguous and does not match."""
         df = pd.DataFrame([["013"]], columns=["COUNTY"])
 
         with self.assertRaises(CensusApiException):
             _ = censusdis.impl.us_census_shapefiles.infer_geo_level(self.year, df)
 
-    def test_infer_geo_no_match_block_group(self):
+    def test_infer_geo_no_match_block_group(self) -> None:
         """Missing state and county is ambiguous and does not match."""
         df = pd.DataFrame([["019400", "1"]], columns=["TRACT", "BLOCK_GROUP"])
 
@@ -82,7 +82,7 @@ class InferGeoTestCase(unittest.TestCase):
         )
         self.assertIn("in the columns ['TRACT', 'BLOCK_GROUP']", str(cm.exception))
 
-    def test_infer_geo_no_match_block_group_partial(self):
+    def test_infer_geo_no_match_block_group_partial(self) -> None:
         """Missing state and county is ambiguous and does not match."""
         df = pd.DataFrame(
             [["34", "019400", "1"]], columns=["STATE", "TRACT", "BLOCK_GROUP"]

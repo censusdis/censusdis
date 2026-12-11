@@ -11,17 +11,18 @@ import shutil
 from logging import getLogger
 from pathlib import Path
 from time import sleep
-from typing import Any, Dict, Optional, Tuple, Union
+from typing import Any, Dict, Optional, Tuple, TypeVar, Union
 from zipfile import BadZipFile, ZipFile
 
 import contextily as cx
 import geopandas as gpd
 import matplotlib.patheffects as pe
-import matplotlib.pyplot as plt
 import pandas as pd
 import requests
 import shapely.affinity
 from haversine import haversine
+from matplotlib.axes import Axes
+from pyproj import CRS
 from shapely.geometry import MultiPolygon, Point, Polygon
 from shapely.geometry.base import BaseGeometry
 
@@ -36,6 +37,11 @@ _DEFAULT_SHAPEFILE_TIMEOUT_SECONDS = 120
 _SHAPEFILE_DOWNLOAD_RETRIES = 3
 _RETRYABLE_SHAPEFILE_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
 
+_CrsLike = Union[CRS, str, int]
+"""A CRS, or a value such as `"epsg:4269"` or `4269` that GeoPandas converts to one."""
+
+_GeoT = TypeVar("_GeoT", bound=BaseGeometry)
+
 
 class MapException(CensusApiException):
     """An exception generated from `censusdis.maps` code."""
@@ -45,8 +51,8 @@ def _download_with_retries(
     url: str,
     *,
     timeout: int,
-    cert,
-    verify,
+    cert: Union[str, Tuple[str, str], None],
+    verify: Union[bool, str],
 ) -> requests.Response:
     """Download a shapefile, retrying transient Census server failures."""
     for attempt in range(_SHAPEFILE_DOWNLOAD_RETRIES + 1):
@@ -108,7 +114,7 @@ class ShapeReader:
         shapefile_root: Optional[Union[str, Path]] = None,
         year: int = 2020,
         auto_fetch: bool = True,
-    ):
+    ) -> None:
         if shapefile_root is None:
             shapefile_root = Path.home() / ".censusdis" / "data" / "shapefiles"
             shapefile_root.mkdir(exist_ok=True, parents=True)
@@ -125,7 +131,7 @@ class ShapeReader:
         return self._shapefile_root
 
     def _read_shapefile(
-        self, base_name: str, base_url: str, crs, timeout: int
+        self, base_name: str, base_url: str, crs: Optional[_CrsLike], timeout: int
     ) -> gpd.GeoDataFrame:
         """Read a shapefile."""
         self._auto_fetch_file(base_name, base_url, timeout=timeout)
@@ -142,7 +148,9 @@ class ShapeReader:
         path = self._shapefile_root / basename / f"{basename}.shp"
         return path
 
-    def _2008_2009_tiger(self, prefix, shapefile_scope: str, suffix) -> Tuple[str, str]:
+    def _2008_2009_tiger(
+        self, prefix: str, shapefile_scope: str, suffix: str
+    ) -> Tuple[str, str]:
         # Sometimes we have to do down into a named
         # state directory.
         if suffix in ["cosub", "tract", "bg"]:
@@ -157,7 +165,9 @@ class ShapeReader:
 
         return base_url, name
 
-    def _through_2010_tiger(self, prefix, shapefile_scope: str, suffix):
+    def _through_2010_tiger(
+        self, prefix: str, shapefile_scope: str, suffix: str
+    ) -> Tuple[str, str]:
         # Curiously, the server side puts the 2000 files under
         # the TIGER2010 directory early in the path and early
         # in the file name.
@@ -168,7 +178,9 @@ class ShapeReader:
         name = f"{prefix}_{path_year}_{shapefile_scope}_{suffix}{str(self._year)[-2:]}"
         return base_url, name
 
-    def _post_2010_tiger(self, prefix, shapefile_scope: str, suffix):
+    def _post_2010_tiger(
+        self, prefix: str, shapefile_scope: str, suffix: str
+    ) -> Tuple[str, str]:
         # Special case for whatever reason the US Census decided.
         base_url = (
             f"https://www2.census.gov/geo/tiger/TIGER{self._year}/{suffix.upper()}"
@@ -184,7 +196,9 @@ class ShapeReader:
         name = f"{prefix}_{self._year}_{shapefile_scope}_{suffix}"
         return base_url, name
 
-    def tiger_url(self, prefix, shapefile_scope, suffix) -> Tuple[str, str]:
+    def tiger_url(
+        self, prefix: str, shapefile_scope: str, suffix: str
+    ) -> Tuple[str, str]:
         """Construct a URL for a TIGER file."""
         if self._year == 2010 or self._year < 2008:
             return self._through_2010_tiger(prefix, shapefile_scope, suffix)
@@ -193,7 +207,13 @@ class ShapeReader:
         else:
             return self._post_2010_tiger(prefix, shapefile_scope, suffix)
 
-    def _tiger(self, shapefile_scope: str, geography, crs, timeout: int):
+    def _tiger(
+        self,
+        shapefile_scope: str,
+        geography: str,
+        crs: Optional[_CrsLike],
+        timeout: int,
+    ) -> gpd.GeoDataFrame:
         prefix, suffix = ("tl", geography)
 
         base_url, name = self.tiger_url(prefix, shapefile_scope, suffix)
@@ -228,7 +248,7 @@ class ShapeReader:
 
     def _through_2010_cb(
         self, cartographic_scope: str, geography: str, resolution: str
-    ):
+    ) -> Tuple[str, str]:
         if geography not in self._CB_SUMMARY_LEVEL_BY_GEOGRAPHY_THROUGH_2010:
             raise MapException(
                 "Don't know how to interpret geography '%s' for pre-2010 maps.",
@@ -242,7 +262,9 @@ class ShapeReader:
 
         return base_url, name
 
-    def _post_2010_cb(self, cartographic_scope: str, geography, resolution: str):
+    def _post_2010_cb(
+        self, cartographic_scope: str, geography: str, resolution: str
+    ) -> Tuple[str, str]:
         # May need to revise when 2020 PUMA is published.
         if geography == "puma" and 2010 <= self._year < 2022:
             geography = "puma10"
@@ -260,7 +282,13 @@ class ShapeReader:
         return base_url, name
 
     def _cartographic_bound(
-        self, shapefile_scope, geography, resolution, crs, *, timeout: int
+        self,
+        shapefile_scope: str,
+        geography: str,
+        resolution: str,
+        crs: Optional[_CrsLike],
+        *,
+        timeout: int,
     ) -> gpd.GeoDataFrame:
         if self._year <= 2010:
             base_url, name = self._through_2010_cb(
@@ -291,10 +319,10 @@ class ShapeReader:
         self,
         shapefile_scope: str,
         geography: str,
-        crs=None,
+        crs: Optional[_CrsLike] = None,
         *,
         timeout: int = _DEFAULT_SHAPEFILE_TIMEOUT_SECONDS,
-    ):
+    ) -> gpd.GeoDataFrame:
         """
         Read the geometries of geographies.
 
@@ -359,7 +387,7 @@ class ShapeReader:
         shapefile_scope: str,
         geography: str,
         resolution: str = "500k",
-        crs=None,
+        crs: Optional[_CrsLike] = None,
         *,
         timeout: int = _DEFAULT_SHAPEFILE_TIMEOUT_SECONDS,
     ) -> gpd.GeoDataFrame:
@@ -435,7 +463,7 @@ class ShapeReader:
         shapefile_scope: str,
         geography: str,
         resolution: str = "500k",
-        crs=None,
+        crs: Optional[_CrsLike] = None,
         *,
         timeout: int = _DEFAULT_SHAPEFILE_TIMEOUT_SECONDS,
     ) -> gpd.GeoDataFrame:
@@ -461,7 +489,7 @@ class ShapeReader:
 
         return gdf
 
-    def _auto_fetch_file(self, name: str, base_url: str, *, timeout: int):
+    def _auto_fetch_file(self, name: str, base_url: str, *, timeout: int) -> None:
         if not self._auto_fetch:
             return
 
@@ -560,7 +588,9 @@ class ShapeReader:
             zip_path.unlink()
 
 
-def clip_to_states(gdf, gdf_bounds):
+def clip_to_states(
+    gdf: gpd.GeoDataFrame, gdf_bounds: gpd.GeoDataFrame
+) -> gpd.GeoDataFrame:
     """
     Clip every geometry in a gdf to the state it belongs to, from the states in the state bounds.
 
@@ -585,14 +615,15 @@ def clip_to_states(gdf, gdf_bounds):
         The input geometries where each is clipped to the bounds
         of the state to which it belongs.
     """
-    return (
+    gdf_clipped: gpd.GeoDataFrame = (
         gdf.groupby(gdf.STATEFP)
         .apply(lambda s: gpd.clip(s, gdf_bounds[gdf_bounds.STATEFP == s.name]))
         .droplevel("STATEFP")
     )
+    return gdf_clipped
 
 
-def _wrap_poly(poly: Union[Polygon, Point]):
+def _wrap_poly(poly: _GeoT) -> _GeoT:
     """
     Move a polygon.
 
@@ -613,7 +644,7 @@ def _wrap_poly(poly: Union[Polygon, Point]):
     return poly
 
 
-def _wrap_polys(polys):
+def _wrap_polys(polys: BaseGeometry) -> BaseGeometry:
     """
     Move the polygons in a multi-polygon.
 
@@ -678,7 +709,7 @@ _PR_BOUNDS = Polygon(
 )
 
 
-def _relocate_ak(geo: BaseGeometry) -> BaseGeometry:
+def _relocate_ak(geo: _GeoT) -> _GeoT:
     """
     Relocate a geometry that is already known to be in the AK bounding box.
 
@@ -704,7 +735,7 @@ def _relocate_ak(geo: BaseGeometry) -> BaseGeometry:
     return geo
 
 
-def _relocate_hi(geo: BaseGeometry) -> BaseGeometry:
+def _relocate_hi(geo: _GeoT) -> _GeoT:
     """
     Relocate a geometry that is already known to be in the HI bounding box.
 
@@ -725,7 +756,7 @@ def _relocate_hi(geo: BaseGeometry) -> BaseGeometry:
     return geo
 
 
-def _relocate_pr(geo: BaseGeometry) -> BaseGeometry:
+def _relocate_pr(geo: _GeoT) -> _GeoT:
     """
     Relocate a geometry that is already known to be in the PR bounding box.
 
@@ -768,12 +799,14 @@ def _relocate_parts_in_ak_hi_pr(geo: BaseGeometry) -> BaseGeometry:
         The geography, possibly with some parts relocated.
     """
     if isinstance(geo, MultiPolygon):
-        relocated_geos = [_relocate_parts_in_ak_hi_pr(g) for g in geo.geoms]
+        relocated_geos = [_relocate_if_in_ak_hi_pr(g) for g in geo.geoms]
         return MultiPolygon(relocated_geos)
 
-    # It is an individual polygon. So see if it is
-    # in a box that should be relocated.
+    return _relocate_if_in_ak_hi_pr(geo)
 
+
+def _relocate_if_in_ak_hi_pr(geo: _GeoT) -> _GeoT:
+    """Relocate an individual geometry if it is in the AK, HI, or PR bounding box."""
     if geo.intersects(_AK_BOUNDS):
         geo = _relocate_ak(geo)
     elif geo.intersects(_HI_BOUNDS):
@@ -784,12 +817,12 @@ def _relocate_parts_in_ak_hi_pr(geo: BaseGeometry) -> BaseGeometry:
     return geo
 
 
-def _wrap_and_relocate_geos(geo: BaseGeometry):
+def _wrap_and_relocate_geos(geo: BaseGeometry) -> BaseGeometry:
     geo = _wrap_polys(geo)
     return _relocate_parts_in_ak_hi_pr(geo)
 
 
-def _relocate_ak_hi_pr_group(group):
+def _relocate_ak_hi_pr_group(group: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     """
     Relocate a group of geometries.
 
@@ -798,6 +831,8 @@ def _relocate_ak_hi_pr_group(group):
     """
     if group.name == AK:
         # Deal with the Aleutian islands wrapping at -180/180 longitude.
+        # pandas-stubs' Series.apply does not accept functions that return geometries.
+        # pyrefly: ignore[no-matching-overload]
         group.geometry = group.geometry.apply(_wrap_polys)
         # Relocate
         group.geometry = group.geometry.apply(_relocate_ak)
@@ -888,7 +923,7 @@ def _gdf_crs_bounds() -> gpd.GeoDataFrame:
 
 
 def _closest_epsg(
-    gdf: gpd.GeoDataFrame,
+    gdf: Union[gpd.GeoDataFrame, gpd.GeoSeries],
 ) -> int:
     """
     Find the EPSG to use by choosing the one closest to the center of the bounds of the gdf.
@@ -910,9 +945,13 @@ def _closest_epsg(
         The EPSG number.
     """
     gdf_crs_bounds = _gdf_crs_bounds()
+    bounds_crs = gdf_crs_bounds.crs
 
-    if gdf.crs != gdf_crs_bounds.crs:
-        gdf = gdf.copy(deep=True).to_crs(gdf_crs_bounds.crs)
+    if bounds_crs is None:
+        raise MapException("The CRS bounds resource has no CRS.")
+
+    if gdf.crs != bounds_crs:
+        gdf = gdf.copy(deep=True).to_crs(bounds_crs)
 
     total_bounds = gdf.total_bounds
 
@@ -929,29 +968,32 @@ def _closest_epsg(
 
     centers = gdf_crs_bounds.representative_point()
 
-    epsg = gdf_crs_bounds["epsg"].iloc[
-        centers.map(lambda center: haversine((center.y, center.x), (lat, lon))).argmin()
-    ]
+    distances = pd.Series(
+        [haversine((y, x), (lat, lon)) for x, y in zip(centers.x, centers.y)],
+        index=centers.index,
+    )
 
-    return epsg
+    epsg = gdf_crs_bounds["epsg"].iloc[distances.argmin()]
+
+    return int(epsg)
 
 
 def plot_map(
-    gdf: gpd.GeoDataFrame,
-    *args,
+    gdf: Union[gpd.GeoDataFrame, gpd.GeoSeries],
+    *args: Any,
     with_background: bool = False,
     epsg: Optional[int] = None,  # 3309, # 4269,
     geo_label: Optional[Union[str, pd.Series]] = None,
     geo_label_text_kwargs: Optional[Dict[str, Any]] = None,
-    **kwargs,
-) -> plt.Axes:
+    **kwargs: Any,
+) -> Axes:
     """
     Plot a map, optionally with a background.
 
     Parameters
     ----------
     gdf
-        The geo data frame to plot
+        The geo data frame or geo series to plot
     args
         Optional args to matplotlib
     with_background
@@ -975,9 +1017,11 @@ def plot_map(
 
     gdf = gdf.to_crs(epsg=epsg)
 
-    ax = gdf.plot(*args, **kwargs)
+    ax: Axes = gdf.plot(*args, **kwargs)
 
     if geo_label is not None:
+        if not isinstance(gdf, gpd.GeoDataFrame):
+            raise MapException("`geo_label` requires a GeoDataFrame to label.")
         _add_plot_map_geo_labels(ax, gdf, geo_label, geo_label_text_kwargs)
 
     ax.tick_params(
@@ -989,19 +1033,27 @@ def plot_map(
     )
 
     if with_background:
-        provider = cx.providers.OpenStreetMap.Mapnik
-
-        cx.add_basemap(ax, crs=gdf.crs.to_string(), source=provider)
+        _add_basemap(ax, gdf)
 
     return ax
 
 
+def _add_basemap(ax: Axes, gdf: Union[gpd.GeoDataFrame, gpd.GeoSeries]) -> None:
+    """Add an Open Street Map background to a plot of `gdf`."""
+    if gdf.crs is None:
+        raise MapException("Cannot add a background map to geometries with no CRS.")
+
+    # contextily looks the name up in `xyzservices.providers`. Its attribute
+    # form, `cx.providers.OpenStreetMap.Mapnik`, is built at runtime and untyped.
+    cx.add_basemap(ax, crs=gdf.crs.to_string(), source="OpenStreetMap.Mapnik")
+
+
 def _add_plot_map_geo_labels(
-    ax: plt.Axes,
+    ax: Axes,
     gdf: gpd.GeoDataFrame,
     geo_label: Union[str, pd.Series],
     geo_label_text_kwargs: Optional[Dict[str, Any]],
-) -> plt.Axes:
+) -> Axes:
     """
     Add labels to each geometry in a plot.
 
@@ -1025,7 +1077,7 @@ def _add_plot_map_geo_labels(
     if geo_label_text_kwargs is None:
         geo_label_text_kwargs = {}
 
-    default_text_kwargs = dict(
+    default_text_kwargs: Dict[str, Any] = dict(
         ha="center",
         va="center",
         color="#333",
@@ -1035,13 +1087,13 @@ def _add_plot_map_geo_labels(
 
     geo_label_text_kwargs = dict(**default_text_kwargs) | geo_label_text_kwargs
 
-    for idx, row in gdf.iterrows():
-        rep = row["geometry"].representative_point()
+    if isinstance(geo_label, str):
+        names = gdf[geo_label]
+    else:
+        names = (geo_label.loc[idx] for idx in gdf.index)
 
-        if isinstance(geo_label, str):
-            name = row[geo_label]
-        else:
-            name = geo_label.loc[idx]
+    for geometry, name in zip(gdf["geometry"], names):
+        rep = geometry.representative_point()
 
         ax.text(rep.x, rep.y, name, **geo_label_text_kwargs)
 
@@ -1050,14 +1102,14 @@ def _add_plot_map_geo_labels(
 
 def plot_us(
     gdf: gpd.GeoDataFrame,
-    *args,
+    *args: Any,
     do_relocate_ak_hi_pr: bool = True,
     with_background: bool = False,
     epsg: int = 9311,
     geo_label: Optional[Union[str, pd.Series]] = None,
     geo_label_text_kwargs: Optional[Dict[str, Any]] = None,
-    **kwargs,
-) -> plt.Axes:
+    **kwargs: Any,
+) -> Axes:
     """
     Plot a map of the US with AK and HI relocated.
 
@@ -1113,15 +1165,13 @@ def plot_us(
 
     gdf = gdf.to_crs(epsg=epsg)
 
-    ax = gdf.plot(*args, **kwargs)
+    ax: Axes = gdf.plot(*args, **kwargs)
 
     if geo_label is not None:
         _add_plot_map_geo_labels(ax, gdf, geo_label, geo_label_text_kwargs)
 
     if with_background:
-        provider = cx.providers.OpenStreetMap.Mapnik
-
-        cx.add_basemap(ax, crs=gdf.crs.to_string(), source=provider)
+        _add_basemap(ax, gdf)
 
     ax.tick_params(
         left=False,
@@ -1136,12 +1186,12 @@ def plot_us(
 
 def plot_us_boundary(
     gdf: gpd.GeoDataFrame,
-    *args,
+    *args: Any,
     do_relocate_ak_hi_pr: bool = True,
     with_background: bool = False,
     epsg: int = 9311,
-    **kwargs,
-):
+    **kwargs: Any,
+) -> Axes:
     """
     Plot a map of boundaries the US with AK and HI relocated.
 
@@ -1194,12 +1244,10 @@ def plot_us_boundary(
 
     gdf = gdf.to_crs(epsg=epsg)
 
-    ax = gdf.boundary.plot(*args, **kwargs)
+    ax: Axes = gdf.boundary.plot(*args, **kwargs)
 
     if with_background:
-        provider = cx.providers.OpenStreetMap.Mapnik
-
-        cx.add_basemap(ax, crs=gdf.crs.to_string(), source=provider)
+        _add_basemap(ax, gdf)
 
     return ax
 
@@ -1225,6 +1273,11 @@ def geographic_centroids(gdf: gpd.GeoDataFrame) -> gpd.GeoSeries:
     """
     crs = gdf.crs
 
+    if crs is None:
+        raise ValueError(
+            "Cannot compute geographic centroids of geometries with no CRS."
+        )
+
     projected_centroids = gdf.geometry.to_crs(epsg=3857).geometry.centroid
     centroids = projected_centroids.to_crs(crs)
 
@@ -1238,7 +1291,7 @@ def sjoin_mostly_contains(
     small_suffix: str = "small",
     area_threshold: float = 0.8,
     area_epsg: int = 3857,
-):
+) -> gpd.GeoDataFrame:
     """
     Spatial join based on fraction of contained area.
 
@@ -1302,7 +1355,7 @@ def sjoin_mostly_contains(
 
     # Filter down to only those where the area of the intersection
     # exceeds the threshold.
-    gdf_results = gdf_intersection[
+    gdf_results: gpd.GeoDataFrame = gdf_intersection[
         gdf_intersection[f"_original_small_geos_{area_epsg}"]
         .intersection(gdf_intersection[f"_original_large_geos_{area_epsg}"])
         .area

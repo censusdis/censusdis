@@ -35,7 +35,7 @@ class VariableSource(ABC):
     def get(
         self,
         dataset: str,
-        year: int,
+        year: VintageType,
         name: str,
     ) -> Dict[str, Any]:
         """
@@ -93,8 +93,8 @@ class VariableSource(ABC):
     def get_group(
         self,
         dataset: str,
-        year: int,
-        name: str,
+        year: VintageType,
+        name: Optional[str],
     ) -> Dict[str, Dict]:
         """
         Get information on a group of variables for a given dataset in a given year.
@@ -120,7 +120,9 @@ class VariableSource(ABC):
             The name of the group to get information about. For example,
             `B03002` is a group from the ACS5 data set that contains
             variables that represent the population of various racial and
-            ethnic groups in a geographic area.
+            ethnic groups in a geographic area. If `None`, get all the
+            variables in the dataset, which is how datasets without groups,
+            like `dec/pl`, are queried.
 
         Returns
         -------
@@ -133,7 +135,7 @@ class VariableSource(ABC):
         raise NotImplementedError("Abstract method.")
 
     @abstractmethod
-    def get_all_groups(self, dataset: str, year: int) -> Dict[str, List]:
+    def get_all_groups(self, dataset: str, year: VintageType) -> Dict[str, List]:
         """
         Get information on a group of variables for a given dataset in a given year.
 

@@ -9,7 +9,7 @@ import censusdis.csa
 class CsaTestCase(unittest.TestCase):
     """Tests for Combined Statistical Area symbols."""
 
-    def test_combined_statistical_areas(self):
+    def test_combined_statistical_areas(self) -> None:
         """Test combined_statistical_area."""
         symbols = [
             symbol

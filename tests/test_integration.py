@@ -51,7 +51,7 @@ class DownloadTestCase(unittest.TestCase):
         self._group_name = "B19001"
         self._name = f"{self._group_name}_001E"
 
-    def test_download(self):
+    def test_download(self) -> None:
         """Download just a couple of variables."""
         df = ced.download(
             self._dataset, self._year, ["NAME", self._name], state=states.NJ, county="*"
@@ -61,7 +61,7 @@ class DownloadTestCase(unittest.TestCase):
 
         self.assertEqual(["STATE", "COUNTY", "NAME", "B19001_001E"], list(df.columns))
 
-    def test_bad_variable(self):
+    def test_bad_variable(self) -> None:
         """Try to download a variable that does not exist."""
         with self.assertRaises(censusdis.impl.exceptions.CensusApiException) as cm:
             ced.download(
@@ -81,7 +81,7 @@ class DownloadTestCase(unittest.TestCase):
             str(cm.exception),
         )
 
-    def test_download_with_bad_values(self):
+    def test_download_with_bad_values(self) -> None:
         """Test replacing bad values with NaN."""
         median_income_variable = "B19013_001E"
 
@@ -139,7 +139,7 @@ class DownloadTestCase(unittest.TestCase):
             "All locations that were cev.INSUFFICIENT_SAMPLE_OBSERVATIONS should be NaN.",
         )
 
-    def test_multi_state(self):
+    def test_multi_state(self) -> None:
         """
         Test the case where the only geo argument has multiple values.
 
@@ -158,7 +158,7 @@ class DownloadTestCase(unittest.TestCase):
         self.assertIn(states.NJ, list(df["STATE"]))
         self.assertIn(states.NY, list(df["STATE"]))
 
-    def test_multi_county(self):
+    def test_multi_county(self) -> None:
         """
         Test the case where the first geo argument has multiple values.
 
@@ -194,7 +194,7 @@ class DownloadTestCase(unittest.TestCase):
 
         self.assertEqual(len(df_51.index), len(df_star.index))
 
-    def test_multi_tract(self):
+    def test_multi_tract(self) -> None:
         """
         Test the case where the first geo argument has multiple values.
 
@@ -219,7 +219,7 @@ class DownloadTestCase(unittest.TestCase):
         self.assertIn("NAME", df.columns)
         self.assertIn(self._name, df.columns)
 
-    def test_multi_bg(self):
+    def test_multi_bg(self) -> None:
         """
         Test the case where the first geo argument has multiple values.
 
@@ -245,7 +245,7 @@ class DownloadTestCase(unittest.TestCase):
         self.assertIn("NAME", df.columns)
         self.assertIn(self._name, df.columns)
 
-    def test_get_all_groups(self):
+    def test_get_all_groups(self) -> None:
         """Test get_all_groups and related functionality."""
         df_groups = ced.variables.all_groups(self._dataset, self._year)
 
@@ -287,7 +287,7 @@ class DownloadTestCase(unittest.TestCase):
 
         self.assertTrue((df_variables["GROUP"] == group).all())
 
-    def test_get_all_datasets(self):
+    def test_get_all_datasets(self) -> None:
         """Test getting all data sets."""
         df_datasets = ced.variables.all_data_sets()
 
@@ -343,7 +343,7 @@ class DownloadWideTestCase(unittest.TestCase):
         "There was an error while running your query. "
         "We've logged the error and we'll correct it ASAP.  Sorry for the inconvenience."
     )
-    def test_wide_merge(self):
+    def test_wide_merge(self) -> None:
         """
         Download a really wide set of variables.
 
@@ -379,7 +379,7 @@ class DownloadWideTestCase(unittest.TestCase):
         for variable in variables:
             self.assertIn(variable, columns)
 
-    def test_wide_concat(self):
+    def test_wide_concat(self) -> None:
         """
         Download a really wide set of variables.
 
@@ -451,7 +451,7 @@ class DownloadGroupTestCase(unittest.TestCase):
         self._group_name_0 = "B19001"
         self._group_name_1 = "B03002"
 
-    def test_group(self):
+    def test_group(self) -> None:
         """Download the whole group."""
         df_group = ced.download(
             self._dataset,
@@ -468,7 +468,7 @@ class DownloadGroupTestCase(unittest.TestCase):
 
         self.assertEqual(["STATE", "COUNTY"] + group_variables, list(df_group.columns))
 
-    def test_leaves_of_group(self):
+    def test_leaves_of_group(self) -> None:
         """Download the leaves of the group."""
         df_leaves = ced.download(
             self._dataset,
@@ -493,7 +493,7 @@ class DownloadGroupTestCase(unittest.TestCase):
             set(list(df_leaves.columns) + ["NAME", "GEO_ID"]),
         )
 
-    def test_group_plus(self):
+    def test_group_plus(self) -> None:
         """Download the whole group plus another variable."""
         extra_variable = "NAME"
 
@@ -516,7 +516,7 @@ class DownloadGroupTestCase(unittest.TestCase):
             set(df_group.columns),
         )
 
-    def test_leaves_of_group_plus(self):
+    def test_leaves_of_group_plus(self) -> None:
         """Download the leaves of the group plus another variable."""
         extra_variable = "NAME"
 
@@ -539,7 +539,7 @@ class DownloadGroupTestCase(unittest.TestCase):
             set(df_leaves.columns),
         )
 
-    def test_group_with_dups(self):
+    def test_group_with_dups(self) -> None:
         """Test the case where some variables are double specified."""
         group_variables = ced.variables.group_variables(
             self._dataset, self._year, self._group_name_0
@@ -577,7 +577,7 @@ class DownloadGroupTestCase(unittest.TestCase):
         self.assertIn("STATE", returned_variables)
         self.assertIn("COUNTY", returned_variables)
 
-    def test_leaves_of_group_with_dups(self):
+    def test_leaves_of_group_with_dups(self) -> None:
         """Test the case where some variables are double specified."""
         extra_variable = "NAME"
         leaf_variables = ced.variables.group_leaves(
@@ -622,7 +622,7 @@ class DownloadGroupTestCase(unittest.TestCase):
         self.assertIn("COUNTY", returned_variables)
         self.assertIn(extra_variable, returned_variables)
 
-    def test_multiple_groups(self):
+    def test_multiple_groups(self) -> None:
         """Download from more than one group."""
         df_group = ced.download(
             self._dataset,
@@ -645,7 +645,7 @@ class DownloadGroupTestCase(unittest.TestCase):
             {"STATE", "COUNTY"} | group_variables, set(df_group.columns)
         )
 
-    def test_download_wide_survey(self):
+    def test_download_wide_survey(self) -> None:
         """Test case where row_keys are required to download more than 50 variables."""
         df_all_vars = ced.variables.all_variables("cps/internet/nov", 2021, None)
         all_vars = df_all_vars["VARIABLE"].to_list()
@@ -669,7 +669,7 @@ class DownloadGroupTestCase(unittest.TestCase):
 class GeoNameTestCase(unittest.TestCase):
     """Test the ability to download geography names."""
 
-    def test_county(self):
+    def test_county(self) -> None:
         """Test at the county level."""
         df_name = ced.geography_names(ACS5, 2020, state=states.NJ, county="017")
 
@@ -689,7 +689,7 @@ class AcsSubjectTestCase(unittest.TestCase):
         self._year = 2021
         self._variable_name = "DP02_0001E"
 
-    def test_states_with_null_in_pr(self):
+    def test_states_with_null_in_pr(self) -> None:
         """Test a corner case where there is a null for PR."""
         df = ced.download(
             self._dataset, self._year, ["NAME", self._variable_name], state="*"
@@ -717,7 +717,7 @@ class LongIdTestCase(unittest.TestCase):
     We used to fail to do this as described in issue #98.
     """
 
-    def test_cps_asec_mar(self):
+    def test_cps_asec_mar(self) -> None:
         """Test with the cps/asec/mar dataset."""
         df_cps_asec_mar = ced.download("cps/asec/mar", 2020, "H_IDNUM", state="*")
 
@@ -742,7 +742,7 @@ class SymbolicInsertTestCase(unittest.TestCase):
             censusdis.impl.varsource.censusapi.CensusApiVariableSource()
         )
 
-    def test_insert_name_link(self):
+    def test_insert_name_link(self) -> None:
         """Generate and verify symbolic names and reference links from the live catalog."""
         # The live catalog can change after the checked-in module was generated.
         with TemporaryDirectory() as directory:
@@ -756,7 +756,7 @@ class SymbolicInsertTestCase(unittest.TestCase):
                 self.assertIn(f"\n{name} = {dataset}\n", generated)
                 self.assertIn(f"    {name}: {url},\n", generated)
 
-    def test_use_symbolic_name(self):
+    def test_use_symbolic_name(self) -> None:
         """Test that we can use symbolic name to download datasets."""
         dataset = ACS3
         year = 2011
@@ -775,7 +775,7 @@ class IntersectingGeosTestCase(unittest.TestCase):
         self.dataset = ACS5
         self.year = 2020
 
-    def test_intersecting_geos_cbsa(self):
+    def test_intersecting_geos_cbsa(self) -> None:
         """Test intersection with a CBSA."""
         geo_spec = ced._intersecting_geos_kws(
             self.dataset,
@@ -798,7 +798,7 @@ class IntersectingGeosTestCase(unittest.TestCase):
 
         self.assertEqual("*", geo_spec["county"])
 
-    def test_intersecting_geos_place(self):
+    def test_intersecting_geos_place(self) -> None:
         """Test intersection with a place."""
         geo_spec = ced._intersecting_geos_kws(
             self.dataset,
@@ -826,7 +826,7 @@ class ContainedWithinTestCase(unittest.TestCase):
         self.dataset = ACS5
         self.year = 2020
 
-    def test_state_county_contained_within_cbsa(self):
+    def test_state_county_contained_within_cbsa(self) -> None:
         """Test state and county contained within a CBSA."""
         df = ced.contained_within(
             # New York-Newark-Jersey City
@@ -848,7 +848,7 @@ class ContainedWithinTestCase(unittest.TestCase):
             list(df.columns),
         )
 
-    def test_state_county_contained_within_cbsa_2(self):
+    def test_state_county_contained_within_cbsa_2(self) -> None:
         """Test state and county contained within a CBSA with syntax 2."""
         df = ced.download(
             self.dataset,
@@ -875,7 +875,7 @@ class ContainedWithinTestCase(unittest.TestCase):
             list(df.columns),
         )
 
-    def test_tract_contained_within_place(self):
+    def test_tract_contained_within_place(self) -> None:
         """Test tracts contained within places."""
         gdf = ced.contained_within(
             state=NJ,
@@ -898,7 +898,7 @@ class ContainedWithinTestCase(unittest.TestCase):
             list(gdf.columns),
         )
 
-    def test_zcta_contained_within_state(self):
+    def test_zcta_contained_within_state(self) -> None:
         """Test zip code tabulation area in states."""
         gdf = ced.contained_within(
             state=NJ,
@@ -913,7 +913,7 @@ class ContainedWithinTestCase(unittest.TestCase):
         self.assertIsInstance(gdf, gpd.GeoDataFrame)
         self.assertEqual((593, 5), gdf.shape)
 
-    def test_contained_within_context(self):
+    def test_contained_within_context(self) -> None:
         """Test contained within in a with statement context."""
         with ced.contained_within(
             # New York-Newark-Jersey City

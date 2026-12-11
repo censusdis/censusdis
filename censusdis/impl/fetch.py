@@ -3,10 +3,12 @@
 
 from logging import getLogger
 from time import sleep
+from types import TracebackType
 from typing import Any, Mapping, Optional, Tuple, Union
 
 import pandas as pd
 import requests
+from pandas import DataFrame
 
 from censusdis.impl.exceptions import CensusApiException
 from censusdis.impl.http import get as http_get
@@ -30,7 +32,7 @@ class _CertificateManager:
         data_cert: Optional[Union[str, Tuple[str, str]]] = None,
         map_verify: Union[bool, str] = True,
         map_cert: Optional[Union[str, Tuple[str, str]]] = None,
-    ):
+    ) -> None:
         """
         Manage the certificates and verification flags used when we make calls to the U.S. Census servers.
 
@@ -135,17 +137,22 @@ class _CertificateManager:
 
 
 class _CertificateManagerContext:
-    def __init__(self, certificate_manager: _CertificateManager):
+    def __init__(self, certificate_manager: _CertificateManager) -> None:
         self._certificate_manager = certificate_manager
         self._data_verify = certificate_manager.data_verify
         self._data_cert = certificate_manager.data_cert
         self._map_verify = certificate_manager.map_verify
         self._map_cert = certificate_manager.map_cert
 
-    def __enter__(self):
+    def __enter__(self) -> None:
         pass
 
-    def __exit__(self, type_, value, traceback):
+    def __exit__(
+        self,
+        type_: Optional[type[BaseException]],
+        value: Optional[BaseException],
+        traceback: Optional[TracebackType],
+    ) -> None:
         self._certificate_manager._data_verify = self._data_verify
         self._certificate_manager._data_cert = self._data_cert
         self._certificate_manager._map_verify = self._map_verify
@@ -167,6 +174,7 @@ you need not worry about this. If you would, then use the values you would pass 
 
 def json_from_url(url: str, params: Optional[Mapping[str, str]] = None) -> Any:
     """Get json from a URL."""
+    request: Optional[requests.Response] = None
     for attempt in range(_DATA_DOWNLOAD_RETRIES + 1):
         try:
             request = http_get(
@@ -200,6 +208,9 @@ def json_from_url(url: str, params: Optional[Mapping[str, str]] = None) -> Any:
         )
         sleep(backoff_seconds)
 
+    # Every attempt either gets a response or raises, and the last attempt breaks.
+    assert request is not None
+
     if request.status_code == 200:
         try:
             parsed_json = request.json()
@@ -231,7 +242,7 @@ def data_from_url(url: str, params: Optional[Mapping[str, str]] = None) -> pd.Da
     return _df_from_census_json(parsed_json)
 
 
-def _df_from_census_json(parsed_json):
+def _df_from_census_json(parsed_json: object) -> DataFrame:
     if (
         isinstance(parsed_json, list)
         and len(parsed_json) >= 1

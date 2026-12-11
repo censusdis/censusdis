@@ -2,7 +2,7 @@
 """Tests for the fetch implementation."""
 
 import unittest
-from unittest.mock import Mock, call, patch
+from unittest.mock import MagicMock, Mock, call, patch
 
 import pandas as pd
 import requests
@@ -14,7 +14,7 @@ from censusdis import CensusApiException
 class ParseCensusJsonTestCase(unittest.TestCase):
     """Tests of parsing census JSON."""
 
-    def test_parse_json(self):
+    def test_parse_json(self) -> None:
         """Test parsing JSON."""
         # This is an example of what comes back in JSON
         # form from the census API.
@@ -39,7 +39,7 @@ class ParseCensusJsonTestCase(unittest.TestCase):
 
         self.assertTrue((df == expected_df).all().all())
 
-    def test_parse_bad_json(self):
+    def test_parse_bad_json(self) -> None:
         """Test with malformed JSON."""
         with self.assertRaises(CensusApiException):
             censusdis.impl.fetch._df_from_census_json([])
@@ -51,8 +51,8 @@ class JsonFromUrlTestCase(unittest.TestCase):
     @patch("censusdis.impl.fetch.sleep")
     @patch("censusdis.impl.fetch.requests.get")
     def test_retries_connection_errors_with_exponential_backoff(
-        self, requests_get, sleep
-    ):
+        self, requests_get: MagicMock, sleep: MagicMock
+    ) -> None:
         """Retry transient connection errors before returning JSON."""
         response = Mock(status_code=200)
         response.json.return_value = {"variables": {}}
@@ -76,7 +76,7 @@ class JsonFromUrlTestCase(unittest.TestCase):
         sleep.assert_has_calls([call(1), call(2), call(4)])
 
     @patch("censusdis.impl.fetch.requests.get")
-    def test_current_invalid_api_key_response(self, requests_get):
+    def test_current_invalid_api_key_response(self, requests_get: MagicMock) -> None:
         """Recognize the Census API's current invalid-key HTML response."""
         response = Mock()
         response.status_code = 200

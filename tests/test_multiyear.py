@@ -19,7 +19,7 @@ from censusdis.states import NY
 class TestDownloadMultiyear:
     """Tests for the function download_multiyear."""
 
-    def test_group_default(self, group_default):
+    def test_group_default(self, group_default: pd.DataFrame) -> None:
         """Test `group` parameter."""
         df = download_multiyear(
             dataset=ACS5,
@@ -31,7 +31,7 @@ class TestDownloadMultiyear:
 
         pd.testing.assert_frame_equal(df, group_default)
 
-    def test_group_rename(self, group_rename):
+    def test_group_rename(self, group_rename: pd.DataFrame) -> None:
         """Test setting rename_vars=False."""
         df = download_multiyear(
             dataset=ACS5,
@@ -44,7 +44,7 @@ class TestDownloadMultiyear:
 
         pd.testing.assert_frame_equal(df, group_rename)
 
-    def test_group_drop(self, group_drop):
+    def test_group_drop(self, group_drop: pd.DataFrame) -> None:
         """Test setting drop_cols=False."""
         df = download_multiyear(
             dataset=ACS5,
@@ -57,7 +57,7 @@ class TestDownloadMultiyear:
 
         pd.testing.assert_frame_equal(df, group_drop)
 
-    def test_download_variables(self, download_variables):
+    def test_download_variables(self, download_variables: pd.DataFrame) -> None:
         """Test `download_variables` parameter."""
         df = download_multiyear(
             dataset=ACS1,
@@ -70,18 +70,20 @@ class TestDownloadMultiyear:
         pd.testing.assert_frame_equal(df, download_variables)
 
 
-def test_pct_change_multiyear(group_default, pct_change):
+def test_pct_change_multiyear(
+    group_default: pd.DataFrame, pct_change: pd.DataFrame
+) -> None:
     """Test pct_change_multiyear function."""
     pd.testing.assert_frame_equal(pct_change_multiyear(group_default), pct_change)
 
 
-def TestGraphMultiyear(group_default):
+def TestGraphMultiyear(group_default: pd.DataFrame) -> None:
     """Test graph_multiyear function executes and returns None."""
     assert graph_multiyear(group_default) is None
 
 
 @pytest.fixture
-def group_default():
+def group_default() -> pd.DataFrame:
     """Correct output for running the following code.
 
     download_multiyear(
@@ -103,7 +105,7 @@ def group_default():
 
 
 @pytest.fixture
-def group_rename():
+def group_rename() -> pd.DataFrame:
     """Correct output for running the following code.
 
     download_multiyear(
@@ -126,7 +128,7 @@ def group_rename():
 
 
 @pytest.fixture
-def group_drop():
+def group_drop() -> pd.DataFrame:
     """Correct output for running the following code.
 
     download_multiyear(
@@ -156,7 +158,7 @@ def group_drop():
 
 
 @pytest.fixture
-def download_variables():
+def download_variables() -> pd.DataFrame:
     """Correct output for running the following code.
 
     download_multiyear(
@@ -171,7 +173,7 @@ def download_variables():
 
 
 @pytest.fixture
-def pct_change():
+def pct_change() -> pd.DataFrame:
     """Correct output for running pct_change_multiyear on group_default."""
     return pd.DataFrame(
         {

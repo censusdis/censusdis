@@ -25,7 +25,7 @@ class VariableListTestCase(unittest.TestCase):
         """Set up before each test."""
         self.variables = ["X01001_001E", "X01001_002E", "X01001_003E"]
 
-    def test_variable_spec(self):
+    def test_variable_spec(self) -> None:
         """Test variables to download from a list of variables."""
         spec = VariableList(self.variables)
 
@@ -34,7 +34,7 @@ class VariableListTestCase(unittest.TestCase):
         self.assertEqual(self.variables, variables_to_download)
         self.assertEqual([], spec.groups_to_download())
 
-    def test_variable_spec_one(self):
+    def test_variable_spec_one(self) -> None:
         """Test construction with a single variable."""
         spec = VariableList(self.variables[0])
 
@@ -43,7 +43,7 @@ class VariableListTestCase(unittest.TestCase):
         self.assertEqual(self.variables[:1], variables_to_download)
         self.assertEqual([], spec.groups_to_download())
 
-    def test_variable_spec_sum_denominator(self):
+    def test_variable_spec_sum_denominator(self) -> None:
         """Test the fractional case when a sum has to be generated."""
         spec = VariableList(self.variables, denominator=True)
 
@@ -52,7 +52,7 @@ class VariableListTestCase(unittest.TestCase):
         self.assertEqual(self.variables, variables_to_download)
         self.assertEqual([], spec.groups_to_download())
 
-    def test_variable_spec_sum_denominator_var(self):
+    def test_variable_spec_sum_denominator_var(self) -> None:
         """Test the fractional case when a denominator variable is given."""
         spec = VariableList(self.variables, denominator=self.variables[-1])
 
@@ -61,7 +61,7 @@ class VariableListTestCase(unittest.TestCase):
         self.assertEqual(self.variables, variables_to_download)
         self.assertEqual([], spec.groups_to_download())
 
-    def test_variable_spec_sum_denominator_other(self):
+    def test_variable_spec_sum_denominator_other(self) -> None:
         """Test when the denominator is a variable from outside the list."""
         spec = VariableList(self.variables, denominator="X02001_001E")
 
@@ -84,14 +84,14 @@ class GroupTestCase(unittest.TestCase):
         """Set up before each test."""
         self.group = ["X01001", "X01002"]
 
-    def test_one_group(self):
+    def test_one_group(self) -> None:
         """Test with just one group."""
         spec = CensusGroup(self.group[0])
 
         self.assertEqual([], spec.variables_to_download())
         self.assertEqual([(self.group[0], False)], spec.groups_to_download())
 
-    def test_groups(self):
+    def test_groups(self) -> None:
         """Test with multiple groups."""
         spec = CensusGroup(self.group)
 
@@ -100,7 +100,7 @@ class GroupTestCase(unittest.TestCase):
             [(self.group[0], False), (self.group[1], False)], spec.groups_to_download()
         )
 
-    def test_groups_leaves_only(self):
+    def test_groups_leaves_only(self) -> None:
         """Test getting leaves of the group only."""
         for leaves_only in False, True:
             spec = CensusGroup(self.group, leaves_only=leaves_only)
@@ -111,7 +111,7 @@ class GroupTestCase(unittest.TestCase):
                 spec.groups_to_download(),
             )
 
-    def test_groups_with_denominator(self):
+    def test_groups_with_denominator(self) -> None:
         """Test a group with a denominator for fractional variables."""
         denominator = "X02001_001E"
 
@@ -136,7 +136,7 @@ class VariableSpecCollectionTestCase(unittest.TestCase):
         self.group2_denominator = "X02001_001E"
         self.group3 = "Q01001"
 
-    def test_collection(self):
+    def test_collection(self) -> None:
         """Test a collection with a single member."""
         variable_list = VariableList(self.variables1)
         group = CensusGroup(self.group1)
@@ -147,7 +147,7 @@ class VariableSpecCollectionTestCase(unittest.TestCase):
         self.assertSetEqual(set(self.variables1), set(spec.variables_to_download()))
         self.assertEqual([(self.group1, False)], spec.groups_to_download())
 
-    def test_collection_multiple_vars(self):
+    def test_collection_multiple_vars(self) -> None:
         """Test a collection with multiple members."""
         variable_list1 = VariableList(self.variables1)
         variable_list2 = VariableList(self.variables2)
@@ -163,7 +163,7 @@ class VariableSpecCollectionTestCase(unittest.TestCase):
         )
         self.assertEqual([], spec.groups_to_download())
 
-    def test_collection_multiple_vars_overlap(self):
+    def test_collection_multiple_vars_overlap(self) -> None:
         """Test a collection with multiple members with overlapping variables."""
         variable_list1 = VariableList(self.variables1)
         variable_list2 = VariableList(self.variables2)
@@ -183,7 +183,7 @@ class VariableSpecCollectionTestCase(unittest.TestCase):
         )
         self.assertEqual([], spec.groups_to_download())
 
-    def test_collection_multiple_groups(self):
+    def test_collection_multiple_groups(self) -> None:
         """Test a collection with multiple group members."""
         census_group1 = CensusGroup(self.group1)
         census_group2 = CensusGroup(self.group2, denominator=self.group2_denominator)
@@ -214,7 +214,7 @@ class DownloadTestCase(unittest.TestCase):
         self.variable_hispanic_latino_pop = "B03002_012E"
         self.variable_not_hispanic_latino_pop = "B03002_002E"
 
-    def test_one_variable_spec(self):
+    def test_one_variable_spec(self) -> None:
         """Test downloading one variable from a single spec."""
         spec = VariableList(["NAME", self.variable_total_pop])
 
@@ -225,7 +225,7 @@ class DownloadTestCase(unittest.TestCase):
         self.assertEqual("New Jersey", df[df["STATE"] == NJ]["NAME"].iloc[0])
         self.assertEqual("New York", df[df["STATE"] == NY]["NAME"].iloc[0])
 
-    def test_variables_denominator(self):
+    def test_variables_denominator(self) -> None:
         """Test downloading then synthesizing with a denomominator."""
         # Try both an explicit denominator and an implicit one.
         for denominator in True, self.variable_total_pop:
@@ -256,7 +256,7 @@ class DownloadTestCase(unittest.TestCase):
                 places=10,
             )
 
-    def test_group_denominator(self):
+    def test_group_denominator(self) -> None:
         """Test a group of variables with a denominator."""
         spec = CensusGroup(self.group, denominator=self.variable_total_pop)
 
@@ -276,7 +276,7 @@ class YamlTestCase(unittest.TestCase):
         """Set up before each test."""
         self.directory = Path(__file__).parent / "data" / "dataspecs"
 
-    def test_load_variables(self):
+    def test_load_variables(self) -> None:
         """Test loading variables."""
         spec = VariableSpec.load_yaml(self.directory / "variable_list.yaml")
 
@@ -287,7 +287,7 @@ class YamlTestCase(unittest.TestCase):
             spec,
         )
 
-    def test_load_group(self):
+    def test_load_group(self) -> None:
         """Test loading a group spec."""
         spec = VariableSpec.load_yaml(self.directory / "group.yaml")
 
@@ -297,7 +297,7 @@ class YamlTestCase(unittest.TestCase):
             CensusGroup("B03002", leaves_only=True, denominator="B03002_001E"), spec
         )
 
-    def test_load_spec_collection(self):
+    def test_load_spec_collection(self) -> None:
         """Test loading a collection of underlying specs."""
         spec = VariableSpec.load_yaml(self.directory / "collection.yaml")
 
@@ -320,7 +320,7 @@ class DataSpecTestCase(unittest.TestCase):
         """Set up before each test."""
         self.directory = Path(__file__).parent / "data" / "dataspecs"
 
-    def test_load_yaml1(self):
+    def test_load_yaml1(self) -> None:
         """Test loading a basic yaml file."""
         dataspec = DataSpec.load_yaml(self.directory / "dataspec1.yaml")
 
@@ -332,7 +332,7 @@ class DataSpecTestCase(unittest.TestCase):
 
         self.assertIsInstance(dataspec.variable_spec, CensusGroup)
 
-    def test_load_yaml2(self):
+    def test_load_yaml2(self) -> None:
         """Test loading a more complex yaml file."""
         dataspec = DataSpec.load_yaml(self.directory / "dataspec2.yaml")
 
@@ -344,7 +344,7 @@ class DataSpecTestCase(unittest.TestCase):
 
         self.assertIsInstance(dataspec.variable_spec, VariableSpecCollection)
 
-    def test_state_geo(self):
+    def test_state_geo(self) -> None:
         """Test mapping state names."""
         dataspec = DataSpec.load_yaml(self.directory / "dataspec3.yaml")
 
@@ -353,7 +353,7 @@ class DataSpecTestCase(unittest.TestCase):
         # This one had a single state.
         self.assertEqual("34", dataspec.geography["state"])
 
-    def test_state_county_symbolic(self):
+    def test_state_county_symbolic(self) -> None:
         """Test symbolic state and county."""
         dataspec = DataSpec.load_yaml(self.directory / "dataspec5a.yaml")
 
@@ -362,7 +362,7 @@ class DataSpecTestCase(unittest.TestCase):
         self.assertEqual(NJ, dataspec.geography["state"])
         self.assertEqual(ESSEX, dataspec.geography["county"])
 
-    def test_state_county_symbolic_list(self):
+    def test_state_county_symbolic_list(self) -> None:
         """Test symbolic state and county."""
         dataspec = DataSpec.load_yaml(self.directory / "dataspec5b.yaml")
 
@@ -371,7 +371,7 @@ class DataSpecTestCase(unittest.TestCase):
         self.assertEqual(NJ, dataspec.geography["state"])
         self.assertEqual([ESSEX, HUDSON], dataspec.geography["county"])
 
-    def test_state_geo_download(self):
+    def test_state_geo_download(self) -> None:
         """Test downloading with state geographies."""
         dataspec = DataSpec.load_yaml(self.directory / "dataspec4.yaml")
 
@@ -391,7 +391,7 @@ class DataSpecTestCase(unittest.TestCase):
                 censusdis.states.NAMES_FROM_IDS[state],
             )
 
-    def test_contained_within(self):
+    def test_contained_within(self) -> None:
         """Test contained_within in spec."""
         dataspec = DataSpec.load_yaml(self.directory / "contained_within.yaml")
 
@@ -409,7 +409,7 @@ class DataSpecTestCase(unittest.TestCase):
             dataspec.contained_within,
         )
 
-    def test_download_from_yaml_dataspec(self):
+    def test_download_from_yaml_dataspec(self) -> None:
         """Test downloading based on a spec in a YAML file."""
         dataspec = DataSpec.load_yaml(self.directory / "dataspec2.yaml")
 
@@ -451,7 +451,7 @@ class DataSpecTestCase(unittest.TestCase):
 
         sum_of_group_fracs.apply(lambda s: self.assertAlmostEqual(1.0, s, places=10))
 
-    def test_download_from_yaml_dataspec_contained_within(self):
+    def test_download_from_yaml_dataspec_contained_within(self) -> None:
         """Test downloading based on a spec in a YAML file."""
         dataspec = DataSpec.load_yaml(self.directory / "contained_within.yaml")
 

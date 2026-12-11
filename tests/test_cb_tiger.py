@@ -24,7 +24,7 @@ def _shape_size(shape: Union[Polygon, MultiPolygon]) -> int:
 class TigerTestCase(unittest.TestCase):
     """Test falling back on TIGER maps, which are much bigger and higher resolution."""
 
-    def test_single_years(self):
+    def test_single_years(self) -> None:
         """Test for a single year."""
         for year in range(2010, 2022):
             gdf = ced.download(

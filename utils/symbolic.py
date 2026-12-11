@@ -28,8 +28,8 @@ class symbolic:
     dataset documentation file.
     """
 
-    def __init__(self):
-        self.dictionary = {}
+    def __init__(self) -> None:
+        self.dictionary: dict[str, list[str]] = {}
         self.module_message = (
             f"""# Copyright (c) {datetime.now().year} Darren Erik Vengroff\n"""
             """\"\"\"
@@ -65,7 +65,9 @@ But you can always use raw strings. For example, even for `ACS5` you can use
         "dec",
     ]
 
-    def store_dataset(self, dataset_list: list, url_list: list):
+    def store_dataset(
+        self, dataset_list: list[str], url_list: list[str]
+    ) -> dict[str, list[str]]:
         """
         Construct symbolic names and store as keys mapping to values of dataset and url.
 
@@ -123,7 +125,7 @@ But you can always use raw strings. For example, even for `ACS5` you can use
                 self.dictionary[name] = [item, link]
         return self.dictionary
 
-    def write_file(self, destination_file: str):  # pragma: no cover
+    def write_file(self, destination_file: str | Path) -> None:  # pragma: no cover
         """
         Write symbolic names dictionary content into destination file.
 
@@ -195,7 +197,7 @@ But you can always use raw strings. For example, even for `ACS5` you can use
             destfile.write("]\n")
 
 
-def main():  # pragma: no cover
+def main() -> None:  # pragma: no cover
     """Generate a new version of datasets.py."""
     df_datasets = ced.variables.all_data_sets()
     dataset_names = df_datasets["DATASET"].to_list()

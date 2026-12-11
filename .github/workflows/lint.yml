@@ -12,6 +12,7 @@ on:
       - "**/*.ipynb"
       - "pyproject.toml"
       - "uv.lock"
+      - ".github/workflows/lint.yml"
       - ".flake8"
       - "pylintrc"
 
@@ -41,7 +42,8 @@ jobs:
           enable-cache: true
           cache-dependency-glob: uv.lock
       - name: Install dependencies
-        run: uv sync --locked --no-default-groups --group lint
+        run: uv sync --locked --no-default-groups --group lint --group test
       - run: uv run --no-sync flake8 --show-source .
       - run: uv run --no-sync ruff check .
       - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync pyrefly check

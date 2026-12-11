@@ -7,7 +7,7 @@ from typing import Any, Dict, Iterable, List, Optional
 from pandas.testing import assert_frame_equal
 
 from censusdis.impl.varcache import VariableCache
-from censusdis.impl.varsource.base import VariableSource
+from censusdis.impl.varsource.base import VariableSource, VintageType
 
 
 class VariableCacheTestCase(unittest.TestCase):
@@ -20,33 +20,33 @@ class VariableCacheTestCase(unittest.TestCase):
         This sits behind a variable cache in our tests.
         """
 
-        def __init__(self):
+        def __init__(self) -> None:
             self._gets = 0
             self._group_gets = 0
             self._all_group_gets = 0
 
         @property
-        def gets(self):
+        def gets(self) -> int:
             """A count of gets."""
             return self._gets
 
         @property
-        def group_gets(self):
+        def group_gets(self) -> int:
             """A count of group gets."""
             return self._group_gets
 
         @property
-        def all_group_gets(self):
+        def all_group_gets(self) -> int:
             """All group gets."""
             return self._all_group_gets
 
-        def reset_counts(self):
+        def reset_counts(self) -> None:
             """Reset the counts."""
             self._gets = 0
             self._group_gets = 0
             self._all_group_gets = 0
 
-        def get(self, source: str, year: int, name: str) -> Dict[str, Any]:
+        def get(self, dataset: str, year: VintageType, name: str) -> Dict[str, Any]:
             """
             Construct a mock variable.
 
@@ -67,9 +67,9 @@ class VariableCacheTestCase(unittest.TestCase):
 
         def get_group(
             self,
-            source: str,
-            year: int,
-            group_name: str,
+            dataset: str,
+            year: VintageType,
+            name: Optional[str],
         ) -> Dict[str, Dict]:
             """
             Construct a mock group.
@@ -81,32 +81,32 @@ class VariableCacheTestCase(unittest.TestCase):
 
             return {
                 "variables": {
-                    f"{group_name}_002E": {
-                        "name": f"{group_name}_002E",
+                    f"{name}_002E": {
+                        "name": f"{name}_002E",
                         "label": "Estimate!!Total:!!Not Hispanic or Latino:",
                         "concept": "HISPANIC OR LATINO ORIGIN BY RACE",
                         "predicateType": "int",
-                        "group": f"{group_name}",
+                        "group": f"{name}",
                         "limit": 0,
                         "predicateOnly": True,
                         "universe": "TOTAL_POP",
                     },
-                    f"{group_name}_003E": {
-                        "name": f"{group_name}_003E",
+                    f"{name}_003E": {
+                        "name": f"{name}_003E",
                         "label": "Estimate!!Total:!!Not Hispanic or Latino:!!White alone",
                         "concept": "HISPANIC OR LATINO ORIGIN BY RACE",
                         "predicateType": "int",
-                        "group": f"{group_name}",
+                        "group": f"{name}",
                         "limit": 0,
                         "predicateOnly": True,
                         "universe": "TOTAL_POP",
                     },
-                    f"{group_name}_004E": {
-                        "name": f"{group_name}_004E",
+                    f"{name}_004E": {
+                        "name": f"{name}_004E",
                         "label": "Estimate!!Total:!!Not Hispanic or Latino:!!Black or African American alone",
                         "concept": "HISPANIC OR LATINO ORIGIN BY RACE",
                         "predicateType": "int",
-                        "group": f"{group_name}",
+                        "group": f"{name}",
                         "limit": 0,
                         "predicateOnly": True,
                         "universe": "TOTAL_POP",
@@ -114,7 +114,7 @@ class VariableCacheTestCase(unittest.TestCase):
                 }
             }
 
-        def get_all_groups(self, dataset: str, year: int) -> Dict[str, List]:
+        def get_all_groups(self, dataset: str, year: VintageType) -> Dict[str, List]:
             """
             Construct a collection (of size 1) of groups.
 
@@ -170,7 +170,7 @@ class VariableCacheTestCase(unittest.TestCase):
         self.mock_source = self.MockVariableSource()
         self.variables = VariableCache(variable_source=self.mock_source)
 
-    def test_operators(self):
+    def test_operators(self) -> None:
         """Test basic operators."""
         self.assertEqual(0, len(self.variables))
         self.assertNotIn((self.source, self.year, "X02002_002E"), self.variables)
@@ -191,7 +191,7 @@ class VariableCacheTestCase(unittest.TestCase):
         self.assertEqual(1, self.mock_source.gets)
         self.assertEqual(0, self.mock_source.group_gets)
 
-    def test_get(self):
+    def test_get(self) -> None:
         """Test getting from the cache."""
         self.assertEqual(0, len(self.variables))
         variable = self.variables.get(self.source, self.year, "X01001_001E")
@@ -210,7 +210,7 @@ class VariableCacheTestCase(unittest.TestCase):
         self.assertEqual(0, len(self.variables))
         self.assertNotIn((self.source, self.year, "X01001_001E"), self.variables)
 
-    def test_many_vars(self):
+    def test_many_vars(self) -> None:
         """Test getting many variables."""
         for n, source in enumerate(["foo/abc", "bar/xyz"]):
             for ii in range(20):
@@ -245,7 +245,7 @@ class VariableCacheTestCase(unittest.TestCase):
         self.variables.clear()
         self.assertEqual(0, len(self.variables))
 
-    def test_group(self):
+    def test_group(self) -> None:
         """Test caching groups."""
         self.assertEqual(0, self.mock_source.gets)
         self.assertEqual(0, self.mock_source.group_gets)
@@ -271,13 +271,13 @@ class VariableCacheTestCase(unittest.TestCase):
         # We had all the variables in the cache.
         self.assertEqual(0, self.mock_source.gets)
 
-    def test_group_leaves(self):
+    def test_group_leaves(self) -> None:
         """Test leaves of groups."""
         leaves = self.variables.group_leaves(self.source, self.year, "X02002")
 
         self.assertEqual(["X02002_003E", "X02002_004E"], leaves)
 
-    def test_group_tree(self):
+    def test_group_tree(self) -> None:
         """Test getting the tree of a group."""
         tree = self.variables.group_tree(self.source, self.year, "X02002")
 
@@ -324,7 +324,7 @@ class VariableCacheTestCase(unittest.TestCase):
         self.assertIn("X02002_003E", leaf_names)
         self.assertIn("X02002_004E", leaf_names)
 
-    def test_variables_iterables(self):
+    def test_variables_iterables(self) -> None:
         """Test iterating through cached variables."""
         # Initially, there are no variables cached locally.
         keys = frozenset(self.variables.keys())
@@ -392,7 +392,7 @@ class VariableCacheTestCase(unittest.TestCase):
                     for leaf_node in ethnicity_node.values():
                         self.assertTrue(leaf_node.is_leaf())
 
-    def test_all_datasets(self):
+    def test_all_datasets(self) -> None:
         """
         Test :py:meth:`~censisdis.impl.varcache.VariableCache.all_data_sets`.
 
@@ -404,9 +404,9 @@ class VariableCacheTestCase(unittest.TestCase):
 
         df_datasets_cached = self.variables.all_data_sets()
 
-        df_datasets_first_time = df_datasets_first_time.replace([None], "-")
+        df_datasets_first_time = df_datasets_first_time.replace({None: "-"})
 
-        df_datasets_cached = df_datasets_cached.replace([None], "-")
+        df_datasets_cached = df_datasets_cached.replace({None: "-"})
 
         self.assertTrue((df_datasets_first_time == df_datasets_cached).all().all())
 
@@ -415,7 +415,7 @@ class VariableCacheTestCase(unittest.TestCase):
             list(df_datasets_cached.columns),
         )
 
-    def test_all_groups(self):
+    def test_all_groups(self) -> None:
         """
         Test :py:meth:`~censisdis.impl.varcache.VariableCache.all_groups`.
 
@@ -433,7 +433,7 @@ class VariableCacheTestCase(unittest.TestCase):
 
         self.assertTrue((df_groups_first_time == df_groups_cached).all().all())
 
-    def test_all_variables(self):
+    def test_all_variables(self) -> None:
         """
         Test :py:meth:`~censisdis.impl.varcache.VariableCache.all_variables`.
 
@@ -462,7 +462,7 @@ class VariableCacheTestCase(unittest.TestCase):
 
         self.assertTrue(df_equal_or_both_null.all().all())
 
-    def test_search(self):
+    def test_search(self) -> None:
         """Test the history API for variables."""
         df_datasets = self.variables.all_data_sets()
 

@@ -7,14 +7,16 @@ import unittest
 from pathlib import Path
 from shutil import rmtree
 from typing import Any
-from unittest.mock import Mock, call, patch
+from unittest.mock import MagicMock, Mock, call, patch
 
 import geopandas as gpd
 import matplotlib.pyplot as plt
 import requests
 import skimage.io
+from matplotlib.figure import Figure
 from pyproj.crs import CRS
-from shapely.geometry import Polygon
+from requests import Response
+from shapely.geometry import Point, Polygon
 from skimage.metrics import structural_similarity as ssim
 
 import censusdis.maps as cmap
@@ -51,7 +53,7 @@ class ShapeReaderTestCase(unittest.TestCase):
         self.reader09 = cmap.ShapeReader(root, 2009)
         self.reader20 = cmap.ShapeReader(root, 2020)
 
-    def test_url_for_file_09(self):
+    def test_url_for_file_09(self) -> None:
         """Test the shapefile url for 2009."""
         url = self.reader09._url_for_file("cb_something")
         self.assertEqual(
@@ -64,7 +66,7 @@ class ShapeReaderTestCase(unittest.TestCase):
             url,
         )
 
-    def test_url_for_file_20(self):
+    def test_url_for_file_20(self) -> None:
         """Test the shapefile url for 2020."""
         url = self.reader20._url_for_file("cb_something")
         self.assertEqual(
@@ -77,7 +79,7 @@ class ShapeReaderTestCase(unittest.TestCase):
             url,
         )
 
-    def test_tiger_url(self):
+    def test_tiger_url(self) -> None:
         """Test TIGER URLs."""
         base_url, name = self.reader09.tiger_url("tl", NJ, "tract")
 
@@ -99,7 +101,9 @@ class ShapefileDownloadTestCase(unittest.TestCase):
 
     @patch("censusdis.maps.sleep")
     @patch("censusdis.maps.requests.get")
-    def test_retries_timeouts_with_exponential_backoff(self, requests_get, sleep):
+    def test_retries_timeouts_with_exponential_backoff(
+        self, requests_get: MagicMock, sleep: MagicMock
+    ) -> None:
         """Retry three times with exponential backoff before succeeding."""
         response = Mock()
         requests_get.side_effect = [
@@ -124,7 +128,7 @@ class ShapefileDownloadTestCase(unittest.TestCase):
 class GdfCrsBoundsTestCase(unittest.TestCase):
     """Test loading our CRS bounds resource file."""
 
-    def test_load_resource(self):
+    def test_load_resource(self) -> None:
         """Make sure we can load the resource file."""
         gdf_crs_bounds = cmap._gdf_crs_bounds()
         self.assertEqual((123, 2), gdf_crs_bounds.shape)
@@ -172,7 +176,7 @@ class MapPlotTestCase(unittest.TestCase):
         tile_request.start()
         self.addCleanup(tile_request.stop)
 
-    def _tile_response(self, url, **kwargs):
+    def _tile_response(self, url: str, **kwargs: Any) -> Response:
         """Serve the local tile only for requests to the expected map provider."""
         self.assertRegex(
             url, r"^https://(?:[abc]\.)?tile\.openstreetmap\.org/\d+/\d+/\d+\.png$"
@@ -183,7 +187,7 @@ class MapPlotTestCase(unittest.TestCase):
         response._content = self.tile_bytes
         return response
 
-    def test_closest_epsg(self):
+    def test_closest_epsg(self) -> None:
         """Test finding the right epsg to plot each of several states."""
         # See https://wiki.spatialmanager.com/index.php/Coordinate_Systems_objects_list
         epsg_wa_s = 32149
@@ -214,8 +218,8 @@ class MapPlotTestCase(unittest.TestCase):
             self.assertEqual(expected_epsg, epsg)
 
     def assert_structurally_similar(
-        self, file0, file1, threshold: float = 0.98, msg: Any = None
-    ):
+        self, file0: Path, file1: Path, threshold: float = 0.98, msg: Any = None
+    ) -> None:
         """
         Assert that the images stored in two files are structurally similar.
 
@@ -246,7 +250,7 @@ class MapPlotTestCase(unittest.TestCase):
         sys.platform.startswith("win"),
         reason="GitHub Actions hosts don't have enough RAM to run this.",
     )
-    def test_plot_map(self):
+    def test_plot_map(self) -> None:
         """Plot some states around the country with background maps."""
         states = [WA, CA, ND, TX, ME, FL, AK, HI, PR]
 
@@ -263,6 +267,7 @@ class MapPlotTestCase(unittest.TestCase):
             ax = cmap.plot_map(gdf_state, with_background=True)
             ax.axis("off")
             fig = ax.get_figure()
+            assert isinstance(fig, Figure)
             fig.savefig(output_file)
             plt.close(fig)
 
@@ -277,7 +282,7 @@ class MapPlotTestCase(unittest.TestCase):
                 msg=f"Maps for {ABBREVIATIONS_FROM_IDS[state]} should be similar.",
             )
 
-    def test_plot_map_with_labels(self):
+    def test_plot_map_with_labels(self) -> None:
         """Plot states with labels."""
         gdf_continental = self.gdf[
             self.gdf["STATEFP"].isin(ALL_STATES_DC_AND_PR)
@@ -293,6 +298,8 @@ class MapPlotTestCase(unittest.TestCase):
         output_file = self.output_dir / png_file_name
 
         fig = ax.get_figure()
+
+        assert isinstance(fig, Figure)
         fig.savefig(output_file)
         plt.close(fig)
 
@@ -304,7 +311,7 @@ class MapPlotTestCase(unittest.TestCase):
             msg="Labeled map should be similar.",
         )
 
-    def test_plot_us(self):
+    def test_plot_us(self) -> None:
         """Test calling plot_us."""
         png_file_name = "plot_us.png"
         expected_file = self.expected_dir / png_file_name
@@ -314,11 +321,12 @@ class MapPlotTestCase(unittest.TestCase):
         ax = cmap.plot_us(self.gdf, color="green")
         ax.axis("off")
         fig = ax.get_figure()
+        assert isinstance(fig, Figure)
         fig.savefig(output_file)
 
         self.assert_structurally_similar(expected_file, output_file)
 
-    def test_plot_us_with_labels(self):
+    def test_plot_us_with_labels(self) -> None:
         """Test calling plot_us."""
         png_file_name = "plot_us_labels.png"
         expected_file = self.expected_dir / png_file_name
@@ -333,11 +341,12 @@ class MapPlotTestCase(unittest.TestCase):
         )
         ax.axis("off")
         fig = ax.get_figure()
+        assert isinstance(fig, Figure)
         fig.savefig(output_file)
 
         self.assert_structurally_similar(expected_file, output_file)
 
-    def test_plot_us_boundary(self):
+    def test_plot_us_boundary(self) -> None:
         """Test calling plot_us_boundary."""
         png_file_name = "plot_us_boundary.png"
         expected_file = self.expected_dir / png_file_name
@@ -347,11 +356,12 @@ class MapPlotTestCase(unittest.TestCase):
         ax = cmap.plot_us_boundary(self.gdf, edgecolor="blue", linewidth=0.5)
         ax.axis("off")
         fig = ax.get_figure()
+        assert isinstance(fig, Figure)
         fig.savefig(output_file)
 
         self.assert_structurally_similar(expected_file, output_file)
 
-    def test_plot_us_boundary_with_background(self):
+    def test_plot_us_boundary_with_background(self) -> None:
         """Test calling plot_us_boundary."""
         png_file_name = "plot_us_boundary_with_background.png"
         expected_file = self.expected_dir / png_file_name
@@ -368,11 +378,12 @@ class MapPlotTestCase(unittest.TestCase):
 
         ax.axis("off")
         fig = ax.get_figure()
+        assert isinstance(fig, Figure)
         fig.savefig(output_file)
 
         self.assert_structurally_similar(expected_file, output_file)
 
-    def test_plot_us_boundary_with_background_no_relocate(self):
+    def test_plot_us_boundary_with_background_no_relocate(self) -> None:
         """Test calling plot_us_boundary."""
         png_file_name = "plot_us_boundary_with_background_no_relocate.png"
         expected_file = self.expected_dir / png_file_name
@@ -391,11 +402,12 @@ class MapPlotTestCase(unittest.TestCase):
 
         ax.axis("off")
         fig = ax.get_figure()
+        assert isinstance(fig, Figure)
         fig.savefig(output_file)
 
         self.assert_structurally_similar(expected_file, output_file)
 
-    def test_plot_us_with_background_no_relocate(self):
+    def test_plot_us_with_background_no_relocate(self) -> None:
         """Test calling plot_us_boundary."""
         png_file_name = "plot_us_with_background_no_relocate.png"
         expected_file = self.expected_dir / png_file_name
@@ -414,11 +426,12 @@ class MapPlotTestCase(unittest.TestCase):
 
         ax.axis("off")
         fig = ax.get_figure()
+        assert isinstance(fig, Figure)
         fig.savefig(output_file)
 
         self.assert_structurally_similar(expected_file, output_file)
 
-    def test_plot_us_no_relocate(self):
+    def test_plot_us_no_relocate(self) -> None:
         """
         Test calling plot_us without relocating AK and HI.
 
@@ -432,11 +445,12 @@ class MapPlotTestCase(unittest.TestCase):
         ax = cmap.plot_us(self.gdf, do_relocate_ak_hi_pr=False, color="purple")
         ax.axis("off")
         fig = ax.get_figure()
+        assert isinstance(fig, Figure)
         fig.savefig(output_file)
 
         self.assert_structurally_similar(expected_file, output_file)
 
-    def test_plot_us_boundary_no_relocate(self):
+    def test_plot_us_boundary_no_relocate(self) -> None:
         """
         Test calling plot_us_boundary without relocating AK and HI.
 
@@ -452,11 +466,12 @@ class MapPlotTestCase(unittest.TestCase):
         )
         ax.axis("off")
         fig = ax.get_figure()
+        assert isinstance(fig, Figure)
         fig.savefig(output_file)
 
         self.assert_structurally_similar(expected_file, output_file)
 
-    def test_plot_us_without_statefp(self):
+    def test_plot_us_without_statefp(self) -> None:
         """
         Test calling plot_us without STATEFP.
 
@@ -480,6 +495,7 @@ class MapPlotTestCase(unittest.TestCase):
         ax = cmap.plot_us(self.gdf, color="green")
         ax.axis("off")
         fig = ax.get_figure()
+        assert isinstance(fig, Figure)
         fig.savefig(output_file)
 
         self.assert_structurally_similar(expected_file, output_file)
@@ -509,11 +525,13 @@ class GeographicCentroidsTestCase(unittest.TestCase):
             crs=CRS(4269),  # This is what Census shapefiles are delivered with.
         )
 
-    def test_geographic_centroids(self):
+    def test_geographic_centroids(self) -> None:
         """We should get a slightly different centroid under the projection to 3857."""
         centroid_geo = cmap.geographic_centroids(self.gdf_wy).iloc[0]
 
         centroid_4269 = self.gdf_wy.centroid.iloc[0]
+        assert isinstance(centroid_geo, Point)
+        assert isinstance(centroid_4269, Point)
 
         # In the x direction the projection should be symmetric about the
         # centroid, but in the y it should not. This is because the projection
@@ -591,7 +609,7 @@ class MostlyContains(unittest.TestCase):
             crs=4269,
         )
 
-    def test_mostly_contains(self):
+    def test_mostly_contains(self) -> None:
         """Test the mostly contains utility."""
         # At the default 80% threshold only one is contained.
         gdf_contained = cmap.sjoin_mostly_contains(self.gdf_big, self.gdf_small)

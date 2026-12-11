@@ -13,7 +13,7 @@ class OlderGeometryTestCase(unittest.TestCase):
     As described in https://github.com/vengroff/censusdis/issues/158.
     """
 
-    def test_geo_tract_across_years(self):
+    def test_geo_tract_across_years(self) -> None:
         """
         Test that we can load tract-level data with geometry.
 

@@ -7,7 +7,7 @@ import unittest
 class PlaceTestCase(unittest.TestCase):
     """Tests for place symbols."""
 
-    def test_alabama(self):
+    def test_alabama(self) -> None:
         """Test Alabama."""
         import censusdis.places.alabama
 
@@ -20,7 +20,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(593, sym_count)
 
-    def test_alaska(self):
+    def test_alaska(self) -> None:
         """Test Alaska."""
         import censusdis.places.alaska
 
@@ -33,7 +33,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(355, sym_count)
 
-    def test_arizona(self):
+    def test_arizona(self) -> None:
         """Test Arizona."""
         import censusdis.places.arizona
 
@@ -46,7 +46,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(467, sym_count)
 
-    def test_arkansas(self):
+    def test_arkansas(self) -> None:
         """Test Arkansas."""
         import censusdis.places.arkansas
 
@@ -59,7 +59,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(625, sym_count)
 
-    def test_california(self):
+    def test_california(self) -> None:
         """Test California."""
         import censusdis.places.california
 
@@ -72,7 +72,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(1611, sym_count)
 
-    def test_colorado(self):
+    def test_colorado(self) -> None:
         """Test Colorado."""
         import censusdis.places.colorado
 
@@ -85,7 +85,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(482, sym_count)
 
-    def test_connecticut(self):
+    def test_connecticut(self) -> None:
         """Test Connecticut."""
         import censusdis.places.connecticut
 
@@ -98,7 +98,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(215, sym_count)
 
-    def test_delaware(self):
+    def test_delaware(self) -> None:
         """Test Delaware."""
         import censusdis.places.delaware
 
@@ -111,7 +111,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(79, sym_count)
 
-    def test_district_of_columbia(self):
+    def test_district_of_columbia(self) -> None:
         """Test District of Columbia."""
         import censusdis.places.district_of_columbia
 
@@ -124,7 +124,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(1, sym_count)
 
-    def test_florida(self):
+    def test_florida(self) -> None:
         """Test Florida."""
         import censusdis.places.florida
 
@@ -137,7 +137,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(955, sym_count)
 
-    def test_georgia(self):
+    def test_georgia(self) -> None:
         """Test Georgia."""
         import censusdis.places.georgia
 
@@ -150,7 +150,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(675, sym_count)
 
-    def test_hawaii(self):
+    def test_hawaii(self) -> None:
         """Test Hawaii."""
         import censusdis.places.hawaii
 
@@ -163,7 +163,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(163, sym_count)
 
-    def test_idaho(self):
+    def test_idaho(self) -> None:
         """Test Idaho."""
         import censusdis.places.idaho
 
@@ -176,7 +176,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(237, sym_count)
 
-    def test_illinois(self):
+    def test_illinois(self) -> None:
         """Test Illinois."""
         import censusdis.places.illinois
 
@@ -189,7 +189,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(1464, sym_count)
 
-    def test_indiana(self):
+    def test_indiana(self) -> None:
         """Test Indiana."""
         import censusdis.places.indiana
 
@@ -202,7 +202,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(973, sym_count)
 
-    def test_iowa(self):
+    def test_iowa(self) -> None:
         """Test Iowa."""
         import censusdis.places.iowa
 
@@ -215,7 +215,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(1027, sym_count)
 
-    def test_kansas(self):
+    def test_kansas(self) -> None:
         """Test Kansas."""
         import censusdis.places.kansas
 
@@ -228,7 +228,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(740, sym_count)
 
-    def test_kentucky(self):
+    def test_kentucky(self) -> None:
         """Test Kentucky."""
         import censusdis.places.kentucky
 
@@ -241,7 +241,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(554, sym_count)
 
-    def test_louisiana(self):
+    def test_louisiana(self) -> None:
         """Test Louisiana."""
         import censusdis.places.louisiana
 
@@ -254,7 +254,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(488, sym_count)
 
-    def test_maine(self):
+    def test_maine(self) -> None:
         """Test Maine."""
         import censusdis.places.maine
 
@@ -267,7 +267,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(155, sym_count)
 
-    def test_maryland(self):
+    def test_maryland(self) -> None:
         """Test Maryland."""
         import censusdis.places.maryland
 
@@ -280,7 +280,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(536, sym_count)
 
-    def test_massachusetts(self):
+    def test_massachusetts(self) -> None:
         """Test Massachusetts."""
         import censusdis.places.massachusetts
 
@@ -293,7 +293,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(248, sym_count)
 
-    def test_michigan(self):
+    def test_michigan(self) -> None:
         """Test Michigan."""
         import censusdis.places.michigan
 
@@ -306,7 +306,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(745, sym_count)
 
-    def test_minnesota(self):
+    def test_minnesota(self) -> None:
         """Test Minnesota."""
         import censusdis.places.minnesota
 
@@ -319,7 +319,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(914, sym_count)
 
-    def test_mississippi(self):
+    def test_mississippi(self) -> None:
         """Test Mississippi."""
         import censusdis.places.mississippi
 
@@ -332,7 +332,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(427, sym_count)
 
-    def test_missouri(self):
+    def test_missouri(self) -> None:
         """Test Missouri."""
         import censusdis.places.missouri
 
@@ -345,7 +345,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(1082, sym_count)
 
-    def test_montana(self):
+    def test_montana(self) -> None:
         """Test Montana."""
         import censusdis.places.montana
 
@@ -358,7 +358,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(497, sym_count)
 
-    def test_nebraska(self):
+    def test_nebraska(self) -> None:
         """Test Nebraska."""
         import censusdis.places.nebraska
 
@@ -371,7 +371,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(590, sym_count)
 
-    def test_nevada(self):
+    def test_nevada(self) -> None:
         """Test Nevada."""
         import censusdis.places.nevada
 
@@ -384,7 +384,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(133, sym_count)
 
-    def test_new_hampshire(self):
+    def test_new_hampshire(self) -> None:
         """Test New Hampshire."""
         import censusdis.places.new_hampshire
 
@@ -397,7 +397,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(100, sym_count)
 
-    def test_new_jersey(self):
+    def test_new_jersey(self) -> None:
         """Test New Jersey."""
         import censusdis.places.new_jersey
 
@@ -410,7 +410,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(700, sym_count)
 
-    def test_new_mexico(self):
+    def test_new_mexico(self) -> None:
         """Test New Mexico."""
         import censusdis.places.new_mexico
 
@@ -423,7 +423,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(527, sym_count)
 
-    def test_new_york(self):
+    def test_new_york(self) -> None:
         """Test New York."""
         import censusdis.places.new_york
 
@@ -436,7 +436,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(1293, sym_count)
 
-    def test_north_carolina(self):
+    def test_north_carolina(self) -> None:
         """Test North Carolina."""
         import censusdis.places.north_carolina
 
@@ -449,7 +449,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(776, sym_count)
 
-    def test_north_dakota(self):
+    def test_north_dakota(self) -> None:
         """Test North Dakota."""
         import censusdis.places.north_dakota
 
@@ -462,7 +462,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(406, sym_count)
 
-    def test_ohio(self):
+    def test_ohio(self) -> None:
         """Test Ohio."""
         import censusdis.places.ohio
 
@@ -475,7 +475,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(1265, sym_count)
 
-    def test_oklahoma(self):
+    def test_oklahoma(self) -> None:
         """Test Oklahoma."""
         import censusdis.places.oklahoma
 
@@ -488,7 +488,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(845, sym_count)
 
-    def test_oregon(self):
+    def test_oregon(self) -> None:
         """Test Oregon."""
         import censusdis.places.oregon
 
@@ -501,7 +501,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(426, sym_count)
 
-    def test_pennsylvania(self):
+    def test_pennsylvania(self) -> None:
         """Test Pennsylvania."""
         import censusdis.places.pennsylvania
 
@@ -514,7 +514,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(1888, sym_count)
 
-    def test_rhode_island(self):
+    def test_rhode_island(self) -> None:
         """Test Rhode Island."""
         import censusdis.places.rhode_island
 
@@ -527,7 +527,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(36, sym_count)
 
-    def test_south_carolina(self):
+    def test_south_carolina(self) -> None:
         """Test South Carolina."""
         import censusdis.places.south_carolina
 
@@ -540,7 +540,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(475, sym_count)
 
-    def test_south_dakota(self):
+    def test_south_dakota(self) -> None:
         """Test South Dakota."""
         import censusdis.places.south_dakota
 
@@ -553,7 +553,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(486, sym_count)
 
-    def test_tennessee(self):
+    def test_tennessee(self) -> None:
         """Test Tennessee."""
         import censusdis.places.tennessee
 
@@ -566,7 +566,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(504, sym_count)
 
-    def test_texas(self):
+    def test_texas(self) -> None:
         """Test Texas."""
         import censusdis.places.texas
 
@@ -579,7 +579,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(1862, sym_count)
 
-    def test_utah(self):
+    def test_utah(self) -> None:
         """Test Utah."""
         import censusdis.places.utah
 
@@ -592,7 +592,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(333, sym_count)
 
-    def test_vermont(self):
+    def test_vermont(self) -> None:
         """Test Vermont."""
         import censusdis.places.vermont
 
@@ -605,7 +605,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(179, sym_count)
 
-    def test_virginia(self):
+    def test_virginia(self) -> None:
         """Test Virginia."""
         import censusdis.places.virginia
 
@@ -618,7 +618,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(672, sym_count)
 
-    def test_washington(self):
+    def test_washington(self) -> None:
         """Test Washington."""
         import censusdis.places.washington
 
@@ -631,7 +631,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(639, sym_count)
 
-    def test_west_virginia(self):
+    def test_west_virginia(self) -> None:
         """Test West Virginia."""
         import censusdis.places.west_virginia
 
@@ -644,7 +644,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(439, sym_count)
 
-    def test_wisconsin(self):
+    def test_wisconsin(self) -> None:
         """Test Wisconsin."""
         import censusdis.places.wisconsin
 
@@ -657,7 +657,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(807, sym_count)
 
-    def test_wyoming(self):
+    def test_wyoming(self) -> None:
         """Test Wyoming."""
         import censusdis.places.wyoming
 
@@ -670,7 +670,7 @@ class PlaceTestCase(unittest.TestCase):
 
         self.assertEqual(205, sym_count)
 
-    def test_puerto_rico(self):
+    def test_puerto_rico(self) -> None:
         """Test Puerto Rico."""
         import censusdis.places.puerto_rico
 

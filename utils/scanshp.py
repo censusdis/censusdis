@@ -13,6 +13,7 @@ https://www2.census.gov/geo/tiger/GENZ2020/2020_file_name_def.pdf?#
 """
 
 import re
+from collections.abc import Iterator
 from logging import getLogger
 from typing import Iterable
 
@@ -26,7 +27,7 @@ from censusdis.impl.us_census_shapefiles import (
 logger = getLogger(__name__)
 
 
-def scan_cb(year: int):
+def scan_cb(year: int) -> Iterator[tuple[str, str | None, str, str]]:
     """Scan CB files for a given year."""
     if year < 2014:
         dir_url = f"https://www2.census.gov/geo/tiger/GENZ{year}"
@@ -68,14 +69,16 @@ def scan_cb(year: int):
         logger.warning(f"No matching links found for {year} in {dir_url}.")
 
 
-def scan_cb_years(years: Iterable[int]):
+def scan_cb_years(
+    years: Iterable[int],
+) -> Iterator[tuple[int, str, str | None, str, str]]:
     """Scan CB files for a range of years."""
     for year in years:
         for name, geo, resolution, filename in scan_cb(year):
             yield year, name, geo, resolution, filename
 
 
-def main():
+def main() -> None:
     """Parse args and run the main program."""
     parser = LoggingArgumentParser(logger)
 
@@ -99,6 +102,7 @@ def main():
             geo_map = geo_maps_by_year[year]
             found = False
             semi_found = False  # Matches on name but not geo.
+            semi_found_at_geo: str | None = None
             for _, row in geo_map:
                 found = row[0] == geo and row[1] == name
                 if not semi_found:

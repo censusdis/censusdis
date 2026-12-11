@@ -1,9 +1,11 @@
 """Tests for the generated dataset constants module."""
 
+from pathlib import Path
+
 from utils.symbolic import symbolic
 
 
-def test_generated_module_has_stable_docstring_spacing(tmp_path):
+def test_generated_module_has_stable_docstring_spacing(tmp_path: Path) -> None:
     """Keep formatting from changing the generated module on every run."""
     destination = tmp_path / "datasets.py"
     generator = symbolic()

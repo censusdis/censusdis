@@ -17,7 +17,7 @@ class CensusApiVariableSourceTestCase(unittest.TestCase):
         self._group_name = "B01001"
         self._name = f"{self._group_name}_001E"
 
-    def test_url(self):
+    def test_url(self) -> None:
         """Test URL generation."""
         url = self._variable_source.url(self._dataset, self._year, self._name)
 
@@ -25,7 +25,7 @@ class CensusApiVariableSourceTestCase(unittest.TestCase):
             "https://api.census.gov/data/2020/acs/acs5/variables/B01001_001E.json", url
         )
 
-    def test_group_url(self):
+    def test_group_url(self) -> None:
         """Test URL generation for groups."""
         url = self._variable_source.group_url(self._dataset, self._year)
 

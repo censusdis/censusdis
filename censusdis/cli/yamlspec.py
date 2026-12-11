@@ -5,11 +5,12 @@ import itertools
 from abc import ABC
 from importlib import import_module
 from pathlib import Path
-from typing import Any, ClassVar, Dict, Iterable, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple, TypeVar, Union
 
 import geopandas as gpd
 import pandas as pd
 import yaml
+from matplotlib.axes import Axes
 from matplotlib.ticker import StrMethodFormatter
 
 import censusdis.data as ced
@@ -19,11 +20,13 @@ import censusdis.states
 from censusdis.geography import InSpecType
 from censusdis.impl.varsource.base import VintageType
 
+_T = TypeVar("_T")
 
-def _class_constructor(clazz: ClassVar):
-    def constructor(
-        loader: yaml.SafeLoader, node: yaml.nodes.MappingNode
-    ) -> VariableSpec:
+
+def _class_constructor(
+    clazz: Callable[..., _T],
+) -> Callable[[yaml.SafeLoader, yaml.MappingNode], _T]:
+    def constructor(loader: yaml.SafeLoader, node: yaml.MappingNode) -> _T:
         """Construct a new object of the given class."""
         kwargs = loader.construct_mapping(node, deep=True)
         return clazz(**kwargs)
@@ -55,7 +58,7 @@ class VariableSpec(ABC):
         denominator: Union[str, bool] = False,
         frac_prefix: Optional[str] = None,
         frac_not: bool = False,
-    ):
+    ) -> None:
         self._denominator = denominator
 
         if frac_prefix is None:
@@ -76,7 +79,7 @@ class VariableSpec(ABC):
         return self._frac_prefix
 
     @property
-    def frac_not(self) -> str:
+    def frac_not(self) -> bool:
         """Should we return 1 - fraction instead of fraction."""
         return self._frac_not
 
@@ -97,7 +100,9 @@ class VariableSpec(ABC):
         """
         return []
 
-    def synthesize(self, df_downloaded: Union[pd.DataFrame, gpd.GeoDataFrame]) -> None:
+    def synthesize(
+        self, df_downloaded: Union[pd.DataFrame, gpd.GeoDataFrame]
+    ) -> Optional[Union[pd.DataFrame, gpd.GeoDataFrame]]:
         """
         Post-process after downloading to compute variables like fractional variables are constructed.
 
@@ -212,7 +217,8 @@ class VariableSpec(ABC):
             remove_water=remove_water,
             api_key=api_key,
             row_keys=row_keys,
-            **kwargs,
+            # Geography kwargs never name download's keyword parameters.
+            **kwargs,  # pyrefly: ignore[bad-argument-type]
         )
 
         self.synthesize(df_or_gdf)
@@ -220,7 +226,7 @@ class VariableSpec(ABC):
         return df_or_gdf
 
     @classmethod
-    def _yaml_loader(cls):
+    def _yaml_loader(cls) -> type[yaml.SafeLoader]:
         loader = yaml.SafeLoader
         loader.add_constructor("!VariableList", _class_constructor(VariableList))
         loader.add_constructor("!Group", _class_constructor(CensusGroup))
@@ -228,11 +234,14 @@ class VariableSpec(ABC):
         return loader
 
     @classmethod
-    def load_yaml(cls, path: Union[str, Path]):
+    def load_yaml(cls, path: Union[str, Path]) -> "VariableSpec":
         """Load a YAML file containing a `VariableSpec`."""
         loader = cls._yaml_loader()
 
         loaded = yaml.load(open(path, "rb"), Loader=loader)
+
+        if not isinstance(loaded, VariableSpec):
+            raise ValueError(f"{path} does not contain YAML for a variable spec.")
 
         return loaded
 
@@ -263,8 +272,8 @@ class VariableList(VariableSpec):
         *,
         denominator: Union[str, bool] = False,
         frac_prefix: Optional[str] = None,
-        frac_not: Optional[bool] = False,
-    ):
+        frac_not: bool = False,
+    ) -> None:
         super().__init__(
             denominator=denominator, frac_prefix=frac_prefix, frac_not=frac_not
         )
@@ -291,7 +300,9 @@ class VariableList(VariableSpec):
             # We don't need to fetch an extra variable for the denominator.
             return self._variables
 
-    def synthesize(self, df_downloaded: Union[pd.DataFrame, gpd.GeoDataFrame]):
+    def synthesize(
+        self, df_downloaded: Union[pd.DataFrame, gpd.GeoDataFrame]
+    ) -> Optional[Union[pd.DataFrame, gpd.GeoDataFrame]]:
         """
         Post-process after downloading to compute variables like fractional variables are constructed.
 
@@ -326,7 +337,7 @@ class VariableList(VariableSpec):
                 else:
                     df_downloaded[f"{self.frac_prefix}{variable}"] = frac
 
-    def __eq__(self, other) -> bool:
+    def __eq__(self, other: object) -> bool:
         """Are two `VariableList`'s equal."""
         if not isinstance(other, VariableList):
             return False
@@ -369,12 +380,11 @@ class CensusGroup(VariableSpec):
         denominator: Optional[str] = None,
         frac_prefix: Optional[str] = None,
         frac_not: bool = False,
-    ):
-        if denominator is None:
-            denominator = False
-
+    ) -> None:
         super().__init__(
-            denominator=denominator, frac_prefix=frac_prefix, frac_not=frac_not
+            denominator=False if denominator is None else denominator,
+            frac_prefix=frac_prefix,
+            frac_not=frac_not,
         )
         self._group = [group] if isinstance(group, str) else list(group)
         self._leaves_only = leaves_only
@@ -391,7 +401,7 @@ class CensusGroup(VariableSpec):
         """
         return [(group, self._leaves_only) for group in self._group]
 
-    def synthesize(self, df_downloaded: Union[pd.DataFrame, gpd.GeoDataFrame]):
+    def synthesize(self, df_downloaded: Union[pd.DataFrame, gpd.GeoDataFrame]) -> None:
         """
         Post-process after downloading to compute variables like fractional variables are constructed.
 
@@ -433,7 +443,7 @@ class CensusGroup(VariableSpec):
                         else:
                             df_downloaded[f"{self.frac_prefix}{variable}"] = frac
 
-    def __eq__(self, other) -> bool:
+    def __eq__(self, other: object) -> bool:
         """Are two `CensusGroup`'s equal."""
         if not isinstance(other, CensusGroup):
             return False
@@ -459,8 +469,8 @@ class VariableSpecCollection(VariableSpec):
         A collection of :py:class:`VariableSpec` instances.
     """
 
-    def __init__(self, variable_specs: Iterable[VariableSpec]):
-        super().__init__(denominator=None)
+    def __init__(self, variable_specs: Iterable[VariableSpec]) -> None:
+        super().__init__(denominator=False)
         self._variable_specs = list(variable_specs)
 
     def variables_to_download(self) -> List[str]:
@@ -497,7 +507,7 @@ class VariableSpecCollection(VariableSpec):
             )
         )
 
-    def synthesize(self, df_downloaded: Union[pd.DataFrame, gpd.GeoDataFrame]):
+    def synthesize(self, df_downloaded: Union[pd.DataFrame, gpd.GeoDataFrame]) -> None:
         """
         Post-process after downloading to compute variables like fractional variables are constructed.
 
@@ -517,7 +527,7 @@ class VariableSpecCollection(VariableSpec):
         for spec in self._variable_specs:
             spec.synthesize(df)
 
-    def __eq__(self, other) -> bool:
+    def __eq__(self, other: object) -> bool:
         """Are two `VariableSpecCollection`s equal."""
         if not isinstance(other, VariableSpecCollection):
             return False
@@ -605,7 +615,7 @@ class DataSpec:
         area_threshold: float = 0.8,
         with_geometry: bool = False,
         remove_water: bool = False,
-    ):
+    ) -> None:
         # Map symbolic names or use what we are given if there is no mapping.
         self._dataset = getattr(censusdis.datasets, dataset, dataset)
         self._vintage = vintage
@@ -636,7 +646,7 @@ class DataSpec:
             """Map the name if a symbolic name exists."""
             return getattr(censusdis.states, state, state)
 
-        def _map_county(state: str):
+        def _map_county(state: str) -> Callable[[str], str]:
             """Construct a function to map counties in a state."""
             state_symbol = (
                 censusdis.states.NAMES_FROM_IDS[state].lower().replace(" ", "_")
@@ -644,7 +654,7 @@ class DataSpec:
 
             state_county_module = import_module(f"censusdis.counties.{state_symbol}")
 
-            def map_county(county: str):
+            def map_county(county: str) -> str:
                 """Map a county in the given state."""
                 county = getattr(state_county_module, county, county)
                 return county
@@ -735,21 +745,28 @@ class DataSpec:
             contained_within=self._contained_within,
             remove_water=self._remove_water,
             api_key=api_key,
-            **self._geography,
+            # Geography kwargs never name download's keyword parameters.
+            **self._geography,  # pyrefly: ignore[bad-argument-type]
         )
 
     @classmethod
-    def _yaml_loader(cls):
+    def _yaml_loader(cls) -> type[yaml.SafeLoader]:
         loader = VariableSpec._yaml_loader()
         loader.add_constructor("!DataSpec", _class_constructor(cls))
         return loader
 
     @classmethod
-    def load_yaml(cls, path: Union[str, Path]):
+    def load_yaml(cls, path: Union[str, Path]) -> "DataSpec":
         """Load a YAML file containing a `DataSpec`."""
         loader = cls._yaml_loader()
 
         loaded = yaml.load(open(path, "rb"), Loader=loader)
+
+        if not isinstance(loaded, DataSpec):
+            raise ValueError(
+                f"{path} does not contain YAML for a data spec. "
+                "It should start with the tag '!DataSpec'"
+            )
 
         return loaded
 
@@ -795,7 +812,7 @@ class PlotSpec:
         projection: Optional[str] = None,
         legend: bool = True,
         legend_format: Optional[str] = None,
-    ):
+    ) -> None:
         if variable is None and not boundary:
             raise ValueError("Must specify either `variable=` or `boundary=True`")
         if variable is not None and boundary:
@@ -811,7 +828,7 @@ class PlotSpec:
         self._legend_format = legend_format
         self._with_background = with_background
         if plot_kwargs is None:
-            plot_kwargs: Dict[str, Any] = {}
+            plot_kwargs = {}
         self._plot_kwargs = plot_kwargs
         self._projection = projection
 
@@ -840,26 +857,26 @@ class PlotSpec:
         return self._plot_kwargs
 
     @property
-    def title(self):
+    def title(self) -> str | None:
         """The plot title."""
         return self._title
 
     @property
-    def legend(self):
+    def legend(self) -> bool:
         """Is there a legend."""
         return self._legend
 
     @property
-    def legend_format(self):
+    def legend_format(self) -> str | None:
         """Format for the legend numbers."""
         return self._legend_format
 
     @property
-    def projection(self):
+    def projection(self) -> str:
         """What projection to use when plotting."""
         return self._projection
 
-    def __eq__(self, other) -> bool:
+    def __eq__(self, other: object) -> bool:
         """Are two `PlotSpec`'s equal."""
         if not isinstance(other, PlotSpec):
             return False
@@ -882,10 +899,13 @@ class PlotSpec:
         "percent": ("{x:.0f}%", 100),
     }
 
-    def _final_legend_format(self):
+    def _final_legend_format(self) -> Tuple[Optional[str], float]:
+        if self._legend_format is None:
+            return None, 1.0
+
         return self._LEGEND_FORMATS.get(self._legend_format, (self._legend_format, 1.0))
 
-    def plot(self, gdf: gpd.GeoDataFrame, ax=None):
+    def plot(self, gdf: gpd.GeoDataFrame, ax: Optional[Axes] = None) -> Axes:
         """
         Plot data on a map according to the specification.
 
@@ -904,7 +924,7 @@ class PlotSpec:
 
         legend_kwds = (
             None
-            if self._boundary or not self._legend or self._legend_format is None
+            if self._boundary or not self._legend or final_legend_format is None
             else {"format": StrMethodFormatter(final_legend_format)}
         )
 
@@ -931,15 +951,17 @@ class PlotSpec:
                     **self._plot_kwargs,
                 )
         else:
-            gdf = gdf.to_crs(epsg=self._projection)
+            gdf = gdf.to_crs(epsg=int(self._projection))
 
+            geos_to_plot: Union[gpd.GeoDataFrame, gpd.GeoSeries]
             if self._boundary:
-                gdf = gdf.boundary
+                geos_to_plot = gdf.boundary
             else:
                 gdf["_scaled_var"] = gdf[self._variable] * legend_scale
+                geos_to_plot = gdf
 
             ax = cem.plot_map(
-                gdf,
+                geos_to_plot,
                 self._variable if self._boundary else "_scaled_var",
                 with_background=self._with_background,
                 legend=self._legend and not self._boundary,
@@ -954,16 +976,26 @@ class PlotSpec:
         return ax
 
     @classmethod
-    def _yaml_loader(cls):
+    def _yaml_loader(cls) -> type[yaml.SafeLoader]:
         loader = yaml.SafeLoader
         loader.add_constructor("!PlotSpec", _class_constructor(cls))
         return loader
 
     @classmethod
-    def load_yaml(cls, path: Union[str, Path]) -> "PlotSpec":
-        """Load a YAML file containing a `PlotSpec`."""
+    def load_yaml(cls, path: Union[str, Path]) -> Union["PlotSpec", List["PlotSpec"]]:
+        """Load a YAML file containing a `PlotSpec` or a list of them."""
         loader = cls._yaml_loader()
 
         loaded = yaml.load(open(path, "rb"), Loader=loader)
 
-        return loaded
+        if isinstance(loaded, PlotSpec):
+            return loaded
+
+        if isinstance(loaded, list) and all(
+            isinstance(plot_spec, PlotSpec) for plot_spec in loaded
+        ):
+            return loaded
+
+        raise ValueError(
+            f"{path} does not contain YAML for a plot spec or a list of them."
+        )

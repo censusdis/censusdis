@@ -23,12 +23,12 @@ from censusdis.states import ALL_STATES_AND_DC, NJ
 class QueryFilterTestCase(unittest.TestCase):
     """Test queru filters."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         """Set up before each test."""
         self.dataset = CBP
         self.vintage = 2022
 
-    def test_cbp_filter(self):
+    def test_cbp_filter(self) -> None:
         """Test using a query filter."""
         df_filtered_cbp = ced.download(
             self.dataset,
@@ -74,7 +74,7 @@ class QueryFilterTestCase(unittest.TestCase):
 class EwksTestCase(unittest.TestCase):
     """Test geographies of EWKS data set."""
 
-    def test_ewks_geography(self):
+    def test_ewks_geography(self) -> None:
         """Test geographies of EWKS data set."""
         year_to_geograpy_count = {
             1997: 6,
@@ -91,7 +91,7 @@ class EwksTestCase(unittest.TestCase):
 class NoGeographyTestCase(unittest.TestCase):
     """Test a timeseries data set with no geography."""
 
-    def test_exports_hs(self):
+    def test_exports_hs(self) -> None:
         """Test a timeseries data set with no geography."""
         dataset = "timeseries/intltrade/exports/hs"
         vintage = "timeseries"
@@ -109,7 +109,7 @@ class NoGeographyTestCase(unittest.TestCase):
 class BadApiKeyTestCase(unittest.TestCase):
     """Test with an invalid API key that still gets a 200."""
 
-    def test_no_api_key(self):
+    def test_no_api_key(self) -> None:
         """
         Test with no API key.
 
@@ -125,7 +125,7 @@ class BadApiKeyTestCase(unittest.TestCase):
 
         self.assertEqual((1, 2), df.shape)
 
-    def test_bad_api_key(self):
+    def test_bad_api_key(self) -> None:
         """Test with a bad API key."""
         with self.assertRaises(CensusApiException) as context:
             ced.download(
@@ -146,7 +146,7 @@ class MispelledKeywordTestCase(unittest.TestCase):
     We don't want it to get confused for being a geo keyword.
     """
 
-    def test_variable(self):
+    def test_variable(self) -> None:
         """Test with variable= instead of download_variable=."""
         with self.assertRaises(CensusApiException) as ctx:
             ced.download(
@@ -163,7 +163,7 @@ class MispelledKeywordTestCase(unittest.TestCase):
         )
         self.assertIn("Supported geographies for dataset", str(ctx.exception))
 
-    def test_bad_geo(self):
+    def test_bad_geo(self) -> None:
         """Test with variable= instead of download_variable=."""
         with self.assertRaises(CensusApiException) as ctx:
             ced.download(

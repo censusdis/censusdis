@@ -21,7 +21,7 @@ def drop_suffix(s: str, suffix: str) -> str:
     return s
 
 
-def main():
+def main() -> None:
     """Load names of all places and generate python symbols."""
     # Make sure the target directory is there.
     target_dir = Path(__file__).parent.parent / "censusdis" / "places"
@@ -46,13 +46,13 @@ class PlaceTestCase(unittest.TestCase):
 """)
 
         for state, df_state in df_place_names.groupby("STATE"):
-            state_name = NAMES_FROM_IDS[state]
+            state_name = NAMES_FROM_IDS[str(state)]
             state_symbol = state_name.lower().replace(" ", "_")
 
             print(f"Processing {state_name}/{state_symbol} ({state})")
 
             tf.write(f"""
-    def test_{state_symbol}(self):
+    def test_{state_symbol}(self) -> None:
         \"\"\"Test {state_name}.\"\"\"
         import censusdis.places.{state_symbol}
 
@@ -77,10 +77,8 @@ class PlaceTestCase(unittest.TestCase):
                         "\n",
                     ]
                 )
-                for _, row in df_state.sort_values(by="NAME").iterrows():
-                    place = row["PLACE"]
-
-                    symbol = row["NAME"]
+                df_state = df_state.sort_values(by="NAME")
+                for place, symbol in zip(df_state["PLACE"], df_state["NAME"]):
                     symbol = symbol.split(", ")[0]
                     symbol = symbol.upper()
 

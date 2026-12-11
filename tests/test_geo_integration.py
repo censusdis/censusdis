@@ -9,11 +9,15 @@ from typing import Dict, Iterable, List, Optional
 import geopandas
 import geopandas as gpd
 import pandas as pd
+from geopandas import GeoDataFrame
+from pandas import DataFrame
 
 import censusdis.counties.new_jersey
 import censusdis.counties.puerto_rico
 import censusdis.data
 import censusdis.impl
+import censusdis.impl.exceptions
+import censusdis.impl.us_census_shapefiles
 from censusdis import data as ced
 from censusdis import maps as cem
 from censusdis import states
@@ -22,10 +26,10 @@ from censusdis.states import NJ
 
 
 class _GeometryTypeRecorder:
-    def __init__(self):
+    def __init__(self) -> None:
         self._recorded: Dict[int, float] = {}
 
-    def record(self, year: int, gdf: gpd.GeoDataFrame):
+    def record(self, year: int, gdf: gpd.GeoDataFrame) -> None:
         geo_rows = len(gdf[~gdf["geometry"].isnull()].index)
         rows = len(gdf.index)
 
@@ -43,7 +47,7 @@ class _GeometryTypeRecorder:
     def geo_fraction(self, year: int) -> float:
         return self._recorded[year]
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         """
         Construct a representation.
 
@@ -94,7 +98,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
         full: Iterable[int],
         empty: Optional[Iterable[int]] = None,
         partial: Optional[Iterable[int]] = None,
-    ):
+    ) -> None:
         """Assert that we recorded full, empty, and partial years."""
         if empty is None:
             empty = set()
@@ -115,14 +119,15 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
             )
             raise self.failureException(msg)
 
-    def test_path(self):
+    def test_path(self) -> None:
         """Are we using the right cache path for shapefiles."""
         path = censusdis.impl.us_census_shapefiles.get_shapefile_path()
+        assert path is not None
 
         filename = path.name
         self.assertTrue(filename.startswith(self.PATH_PREFIX))
 
-    def test_download_with_geometry_region(self):
+    def test_download_with_geometry_region(self) -> None:
         """Download at the region level with geometry."""
         for year in 2013, 2014, 2020, 2022:
             gdf = ced.download(
@@ -145,7 +150,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([2013, 2014, 2020, 2022])
 
-    def test_download_with_geometry_division(self):
+    def test_download_with_geometry_division(self) -> None:
         """Download at the region level with geometry."""
         for year in 2013, 2014, 2020, 2022:
             gdf = ced.download(
@@ -170,7 +175,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([2013, 2014, 2020, 2022])
 
-    def test_download_with_geometry_zcta(self):
+    def test_download_with_geometry_zcta(self) -> None:
         """Download at the zip code tabulation area level with geometry."""
         for year, num_zcta in (2020, 33_120), (2022, 33_774):
             gdf = ced.download(
@@ -194,7 +199,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([2022], [], [2020])
 
-    def test_download_with_geometry_state(self):
+    def test_download_with_geometry_state(self) -> None:
         """Download at the state level with geometry."""
         for year in range(2009, 2023):
             gdf = ced.download(
@@ -217,7 +222,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded(range(2010, 2023), [2009])
 
-    def test_download_with_geometry_state_zcta(self):
+    def test_download_with_geometry_state_zcta(self) -> None:
         """
         Download at the state and zip code tabulation area level with geometry.
 
@@ -252,7 +257,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([2019], [2011])
 
-    def test_download_with_geometry_multi_state(self):
+    def test_download_with_geometry_multi_state(self) -> None:
         """
         Download at the tract level for multiple states with geometry.
 
@@ -286,7 +291,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([], [], [2010, 2020])
 
-    def test_download_with_geometry_county(self):
+    def test_download_with_geometry_county(self) -> None:
         """Download at the county level with geometry."""
         for year in range(2009, 2023):
             gdf = ced.download(
@@ -315,7 +320,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
         # https://www2.census.gov/geo/tiger/TIGER2009/tl_2009_us_county.zip
         self.assert_recorded(range(2010, 2023), [2009])
 
-    def test_download_with_geometry_county_subdivision(self):
+    def test_download_with_geometry_county_subdivision(self) -> None:
         """Download at the county subdivision level with geometry."""
         for year in 2009, 2010, 2011, 2015, 2019, 2020, 2022:
             gdf = ced.download(
@@ -348,7 +353,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([2010, 2011, 2015, 2019, 2020, 2022], [2009])
 
-    def test_download_with_geometry_tract(self):
+    def test_download_with_geometry_tract(self) -> None:
         """Download at the tract level with geometry."""
         for year, num_tracts in (
             (2009, 64),
@@ -382,7 +387,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([2009], [], [2010, 2015, 2020, 2022])
 
-    def test_download_with_geometry_block_group(self):
+    def test_download_with_geometry_block_group(self) -> None:
         """Download at the county level with geometry."""
         # No block group maps before 2013.
         for year, num_bg in (2013, 184), (2020, 194), (2022, 194):
@@ -419,7 +424,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([], [], [2013, 2020, 2022])
 
-    def test_download_with_geometry_place(self):
+    def test_download_with_geometry_place(self) -> None:
         """Download at the PLACE level with geometry."""
         for year, num_place in (2010, 545), (2015, 545), (2020, 701), (2022, 700):
             gdf = ced.download(
@@ -444,7 +449,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([2010, 2015, 2020, 2022])
 
-    def test_download_with_geometry_consolidated_city(self):
+    def test_download_with_geometry_consolidated_city(self) -> None:
         """Download at the consolidated city level with geometry."""
         for year in [2010, 2014, 2020, 2022]:
             gdf = ced.download(
@@ -469,7 +474,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([2020, 2022], [2010, 2014])
 
-    def test_download_with_geometry_congressional_district(self):
+    def test_download_with_geometry_congressional_district(self) -> None:
         """Download at the congressional district level with geometry."""
         for year, num_districts in (
             (2009, 13),
@@ -502,7 +507,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([2019, 2020, 2022], [2009, 2010, 2011, 2012])
 
-    def test_download_with_geometry_state_legislative_district_upper(self):
+    def test_download_with_geometry_state_legislative_district_upper(self) -> None:
         """Download at the slate legislative district upper chamber level with geometry."""
         for year, num_districts in (
             (2009, 62),
@@ -539,7 +544,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([2010, 2018, 2020, 2022], [2009])
 
-    def test_download_with_geometry_state_legislative_district_lower(self):
+    def test_download_with_geometry_state_legislative_district_lower(self) -> None:
         """Download at the slate legislative district lower chamber level with geometry."""
         for year in 2009, 2010, 2020, 2022:
             gdf = ced.download(
@@ -570,7 +575,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([2010, 2020, 2022], [2009])
 
-    def test_download_with_geometry_voting_district(self):
+    def test_download_with_geometry_voting_district(self) -> None:
         """Download at the voting district level with geometry."""
         year = 2020
 
@@ -604,7 +609,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([2020])
 
-    def test_download_with_geometry_school_district_unified(self):
+    def test_download_with_geometry_school_district_unified(self) -> None:
         """Download at the school district unified level with geometry."""
         for year, num_districts in (2010, 234), (2015, 340), (2020, 343):
             gdf = ced.download(
@@ -637,7 +642,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([], [], [2010, 2015, 2020])
 
-    def test_download_with_geometry_school_district_elementary(self):
+    def test_download_with_geometry_school_district_elementary(self) -> None:
         """Download at the school district elementary level with geometry."""
         for year, num_districts in (2010, 283), (2015, 175), (2020, 172):
             gdf = ced.download(
@@ -671,7 +676,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([], [2010, 2015], [2020])
 
-    def test_download_with_geometry_school_district_secondary(self):
+    def test_download_with_geometry_school_district_secondary(self) -> None:
         """Download at the school district secondary level with geometry."""
         for year, num_districts in (2009, 48), (2010, 48), (2015, 48), (2020, 47):
             gdf = ced.download(
@@ -705,7 +710,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([], [2009, 2010, 2015], [2020])
 
-    def test_download_with_geometry_aiannh_homeland(self):
+    def test_download_with_geometry_aiannh_homeland(self) -> None:
         """Download at the aiannh homeland level with geometry."""
         for year, num_areas in (2009, 656), (2010, 813), (2015, 693), (2020, 704):
             gdf = ced.download(
@@ -734,7 +739,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([2010, 2015, 2020], [2009])
 
-    def test_download_with_geometry_anrc(self):
+    def test_download_with_geometry_anrc(self) -> None:
         """Download at the alaskan native regional_corporation level with geometry."""
         for year in 2009, 2010, 2011, 2016, 2020, 2021:
             gdf = ced.download(
@@ -765,7 +770,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([2010, 2011, 2016, 2020, 2021], [2009])
 
-    def test_download_with_geometry_necta(self):
+    def test_download_with_geometry_necta(self) -> None:
         """Download at the necta level with geometry."""
         for year, num_necta in (
             (2009, 43),
@@ -800,7 +805,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([2010, 2015, 2020, 2021], [2009])
 
-    def test_download_with_geometry_subbario(self):
+    def test_download_with_geometry_subbario(self) -> None:
         """Download at the subbarrio level with geometry."""
         for year in 2012, 2013, 2020, 2021:
             gdf = ced.download(
@@ -835,7 +840,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 
         self.assert_recorded([2013, 2020, 2021], [2012])
 
-    def test_download_with_geometry_not_available(self):
+    def test_download_with_geometry_not_available(self) -> None:
         """Download at a geography level that has no geometry available."""
         with self.assertRaises(
             censusdis.impl.exceptions.CensusApiException
@@ -875,7 +880,7 @@ class DownloadWithGeometryTestCase(unittest.TestCase):
 class TestDownloadWithGeometryVariations(unittest.TestCase):
     """Test various combinations of `with_geometry_column=` and `tiger_shapefiles_only=`."""
 
-    def test_download_blocks(self):
+    def test_download_blocks(self) -> None:
         """
         Download at the block level with geometry and geometry columns.
 
@@ -926,7 +931,7 @@ class TestDownloadWithGeometryVariations(unittest.TestCase):
                 list(gdf.columns),
             )
 
-    def test_download_block_groups_tiger(self):
+    def test_download_block_groups_tiger(self) -> None:
         """Download at the block group level with geometry and geometry columns from TIGER files."""
         gdf = ced.download(
             DECENNIAL_PUBLIC_LAW_94_171,
@@ -967,7 +972,7 @@ class TestDownloadWithGeometryVariations(unittest.TestCase):
             list(gdf.columns),
         )
 
-    def test_download_block_groups_cb(self):
+    def test_download_block_groups_cb(self) -> None:
         """
         Download at the block group level with geometry and geometry columns.
 
@@ -1015,7 +1020,7 @@ class TestDownloadWithGeometryVariations(unittest.TestCase):
 class TestWideMergeWithGeometry(unittest.TestCase):
     """Test the wide merging strategy with geography."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         """Set up before each test."""
         self.year = 2022
 
@@ -1030,7 +1035,7 @@ class TestWideMergeWithGeometry(unittest.TestCase):
                 )
             )
 
-    def test_wide_merge_with_geometry(self):
+    def test_wide_merge_with_geometry(self) -> None:
         """Download a wide set of variables with geometry both without geometry columns."""
         self.assertEqual(330, len(self.variables))
         self.assertGreater(len(self.variables), ced._MAX_VARIABLES_PER_DOWNLOAD)
@@ -1049,7 +1054,7 @@ class TestWideMergeWithGeometry(unittest.TestCase):
             self.variables | {"STATE", "geometry"}, set(gdf_without_geo_columns.columns)
         )
 
-    def test_wide_merge_with_geometry_and_geometry_columns(self):
+    def test_wide_merge_with_geometry_and_geometry_columns(self) -> None:
         """Download a wide set of variables with geometry with geometry columns."""
         self.assertEqual(330, len(self.variables))
         self.assertGreater(len(self.variables), ced._MAX_VARIABLES_PER_DOWNLOAD)
@@ -1080,7 +1085,7 @@ class TestWideMergeWithGeometry(unittest.TestCase):
             set(gdf_with_geo_columns.columns) - self.variables,
         )
 
-    def test_wide_concat(self):
+    def test_wide_concat(self) -> None:
         """
         Download a really wide set of variables with geometry from TIGER.
 
@@ -1123,7 +1128,7 @@ class ShapefileTestCase(unittest.TestCase):
         self._year = 2019
         self.reader = cem.ShapeReader(self.shapefile_path, self._year)
 
-    def test_county_shapefile(self):
+    def test_county_shapefile(self) -> None:
         """Test reading a county level shapefile for the whole country."""
         gdf_counties = self.reader.read_shapefile("us", "county")
 
@@ -1131,7 +1136,7 @@ class ShapefileTestCase(unittest.TestCase):
 
         self.assertEqual((3233, 18), gdf_counties.shape)
 
-    def test_county_cb_shapefile(self):
+    def test_county_cb_shapefile(self) -> None:
         """Test reading a county level cb shapefile for the whole country."""
         gdf_counties = self.reader.read_cb_shapefile("us", "county")
 
@@ -1139,7 +1144,7 @@ class ShapefileTestCase(unittest.TestCase):
 
         self.assertEqual((3233, 10), gdf_counties.shape)
 
-    def test_puma_shapefile(self):
+    def test_puma_shapefile(self) -> None:
         """Test reading a puma level shapefile for the whole country."""
         gdf_puma = self.reader.read_cb_shapefile("us", "puma")
 
@@ -1147,7 +1152,7 @@ class ShapefileTestCase(unittest.TestCase):
 
         self.assertEqual((2380, 9), gdf_puma.shape)
 
-    def test_2010_shapefile(self):
+    def test_2010_shapefile(self) -> None:
         """Test special behavior in 2010."""
         # Override the normal setup for 2010.
         self._year = 2010
@@ -1159,7 +1164,7 @@ class ShapefileTestCase(unittest.TestCase):
 
         self.assertEqual((3221, 18), gdf_counties.shape)
 
-    def test_2010_cb_shapefile(self):
+    def test_2010_cb_shapefile(self) -> None:
         """Test special behavior in 2010."""
         # Override the normal setup for 2010.
         self._year = 2010
@@ -1187,7 +1192,7 @@ class AddInferredGeographyTestCase(unittest.TestCase):
         self._year0 = 2020
         self.reader0 = cem.ShapeReader(self.shapefile_path, self._year0)
 
-    def test_state(self):
+    def test_state(self) -> None:
         """Test that we can infer state geometries."""
         df_state = pd.DataFrame(
             [[states.NJ, 0.5, 0.6], [states.CA, 0.1, 0.2]],
@@ -1209,7 +1214,7 @@ class AddInferredGeographyTestCase(unittest.TestCase):
                 gdf_inferred[gdf_inferred.STATE == state].geometry.iloc[0],
             )
 
-    def test_county(self):
+    def test_county(self) -> None:
         """Test that we can infer a county geometries."""
         df_county = pd.DataFrame(
             [[states.NJ, "011", 0.5, 0.6], [states.NJ, "013", 0.1, 0.2]],
@@ -1236,7 +1241,7 @@ class AddInferredGeographyTestCase(unittest.TestCase):
                 ].geometry.iloc[0],
             )
 
-    def test_tract(self):
+    def test_tract(self) -> None:
         """Test that we can infer census tract geometries."""
         df_tract = pd.DataFrame(
             [
@@ -1276,7 +1281,9 @@ class AddInferredGeographyTestCase(unittest.TestCase):
                 ].geometry.iloc[0],
             )
 
-    def _assert_data_unchanged_in_inference(self, df, gdf_inferred):
+    def _assert_data_unchanged_in_inference(
+        self, df: DataFrame, gdf_inferred: GeoDataFrame
+    ) -> None:
         """
         Assert that when we added a geometry column nothing else changed.
 
@@ -1301,7 +1308,7 @@ class AddInferredGeographyTestCase(unittest.TestCase):
         # Make sure all the data we had stayed where it was.
         self.assertTrue((gdf_inferred[df.columns] == df).all().all())
 
-    def test_multi_year(self):
+    def test_multi_year(self) -> None:
         """Test inferring geometry in a multi-year df."""
         df_county_multi_year = pd.DataFrame(
             [
@@ -1345,7 +1352,7 @@ class AddInferredGeographyTestCase(unittest.TestCase):
             gdf_inferred_geometry_multi_year.equals(gdf_inferred_geometry_by_year_all)
         )
 
-    def test_multi_year_missing_map_year(self):
+    def test_multi_year_missing_map_year(self) -> None:
         """Test inferring geometry when there are no maps for one year."""
         df_county_multi_year = pd.DataFrame(
             [
@@ -1388,7 +1395,7 @@ class AddInferredGeographyTestCase(unittest.TestCase):
             .any()
         )
 
-    def test_multi_year_no_maps(self):
+    def test_multi_year_no_maps(self) -> None:
         """Test inferring geometry when there are no maps for any year."""
         df_county_multi_year = pd.DataFrame(
             [
@@ -1416,7 +1423,7 @@ class AddInferredGeographyTestCase(unittest.TestCase):
 class RemoveWaterTestCase(unittest.TestCase):
     """Test removing water."""
 
-    def test_remove_water_nyc(self):
+    def test_remove_water_nyc(self) -> None:
         """Test census tracts in NYC."""
         nyc_counties = [
             "061",
@@ -1434,7 +1441,9 @@ class RemoveWaterTestCase(unittest.TestCase):
             tract="*",
             with_geometry=True,
             remove_water=False,
-        ).to_crs(epsg=3857)
+        )
+        assert isinstance(gdf_tracts, gpd.GeoDataFrame)
+        gdf_tracts = gdf_tracts.to_crs(epsg=3857)
 
         gdf_tracts_no_water = ced.download(
             ACS5,
@@ -1445,7 +1454,9 @@ class RemoveWaterTestCase(unittest.TestCase):
             tract="*",
             with_geometry=True,
             remove_water=True,
-        ).to_crs(epsg=3857)
+        )
+        assert isinstance(gdf_tracts_no_water, gpd.GeoDataFrame)
+        gdf_tracts_no_water = gdf_tracts_no_water.to_crs(epsg=3857)
 
         # We should not lose any tracts.
         self.assertEqual(gdf_tracts.shape, gdf_tracts_no_water.shape)
@@ -1465,7 +1476,7 @@ class RemoveWaterTestCase(unittest.TestCase):
             (gdf_tracts_no_water.geometry.area / gdf_tracts.geometry.area >= 1.01).any()
         )
 
-    def test_remove_water_nj(self):
+    def test_remove_water_nj(self) -> None:
         """Test in which we don't have explicit counties to fetch water and join on."""
         df_nj = ced.download(
             ACS5,
@@ -1474,7 +1485,9 @@ class RemoveWaterTestCase(unittest.TestCase):
             state=states.NJ,
             with_geometry=True,
             remove_water=False,
-        ).to_crs(epsg=3857)
+        )
+        assert isinstance(df_nj, gpd.GeoDataFrame)
+        df_nj = df_nj.to_crs(epsg=3857)
 
         df_nj_remove_water = ced.download(
             ACS5,
@@ -1483,7 +1496,9 @@ class RemoveWaterTestCase(unittest.TestCase):
             state=states.NJ,
             with_geometry=True,
             remove_water=True,
-        ).to_crs(epsg=3857)
+        )
+        assert isinstance(df_nj_remove_water, gpd.GeoDataFrame)
+        df_nj_remove_water = df_nj_remove_water.to_crs(epsg=3857)
 
         # All we have is the state boundary.
         self.assertEqual(1, len(df_nj.index))
@@ -1498,7 +1513,7 @@ class RemoveWaterTestCase(unittest.TestCase):
 class MapBug2025_04TestCase(unittest.TestCase):
     """Test based on the sample code filed in issue #336."""
 
-    def test_sample_code(self):
+    def test_sample_code(self) -> None:
         """Test based on the sample code filed in issue #336."""
         MEDIAN_HOUSEHOLD_INCOME_VARIABLE = "B19013_001E"
 
@@ -1511,6 +1526,7 @@ class MapBug2025_04TestCase(unittest.TestCase):
             with_geometry=True,
         )
 
+        assert isinstance(gdf_all_states, gpd.GeoDataFrame)
         self.assertIn("geometry", gdf_all_states.columns)
 
         self.assertFalse(gdf_all_states.geometry.isnull().any())
@@ -1529,7 +1545,7 @@ class MapBug2025_04TestCase(unittest.TestCase):
 class UsNationTestCase(unittest.TestCase):
     """Unit tests for downloading data and maps at the national level."""
 
-    def test_download(self):
+    def test_download(self) -> None:
         """Test getting a single geometry for the entire US."""
         gdf = ced.download(
             dataset=ACS5,

@@ -3,7 +3,7 @@
 
 import unittest
 from typing import Mapping, Optional, Tuple
-from unittest.mock import Mock, call, patch
+from unittest.mock import MagicMock, Mock, call, patch
 
 from censusdis import CensusApiException
 from censusdis.datasets import LODES_OD_MAIN_JT00
@@ -16,7 +16,9 @@ class PathSpecFetchTestCase(unittest.TestCase):
 
     @patch("censusdis.impl.fetch.sleep")
     @patch("censusdis.impl.fetch.requests.get")
-    def test_retries_transient_unavailability(self, requests_get, sleep):
+    def test_retries_transient_unavailability(
+        self, requests_get: MagicMock, sleep: MagicMock
+    ) -> None:
         """Recover geography metadata after transient Census 503 responses."""
         for year, level_key in [(2009, "geoLevelDisplay"), (2013, "geoLevelId")]:
             with self.subTest(year=year):
@@ -54,7 +56,9 @@ class PathSpecFetchTestCase(unittest.TestCase):
 
     @patch("censusdis.impl.fetch.sleep")
     @patch("censusdis.impl.fetch.requests.get")
-    def test_reports_persistent_unavailability(self, requests_get, sleep):
+    def test_reports_persistent_unavailability(
+        self, requests_get: MagicMock, sleep: MagicMock
+    ) -> None:
         """Keep persistent service failures visible as geography errors."""
         requests_get.return_value = Mock(
             status_code=503,
@@ -71,7 +75,9 @@ class PathSpecFetchTestCase(unittest.TestCase):
 
     @patch("censusdis.impl.fetch.sleep")
     @patch("censusdis.impl.fetch.requests.get")
-    def test_does_not_retry_missing_metadata(self, requests_get, sleep):
+    def test_does_not_retry_missing_metadata(
+        self, requests_get: MagicMock, sleep: MagicMock
+    ) -> None:
         """Report permanent HTTP errors immediately."""
         requests_get.return_value = Mock(
             status_code=404,
@@ -94,42 +100,47 @@ class CanonicalGeometryTestCase(unittest.TestCase):
         self.dataset = "acs/acs5"
         self.year = 2019
 
-    def test_init_raises(self):
+    def test_init_raises(self) -> None:
         """Test that the constructor raises an exception when it should."""
         with self.assertRaises(ValueError):
             PathSpec(["state"])
 
-    def test_partial_match_self(self):
+    def test_partial_match_self(self) -> None:
         """Test the partial match case."""
         # 150 is state:county:tract:block group,
         # which is not a prefix of anything else.
         path_spec = PathSpec.by_number(self.dataset, self.year, "150")
+        assert path_spec is not None
         kwargs = {k: "*" for k in path_spec.keys()}
 
-        self.assertTrue(path_spec._partial_match(**kwargs))
+        self.assertTrue(path_spec._partial_match(is_prefix=True, **kwargs))
 
-        partial_matches = PathSpec.partial_matches(self.dataset, self.year, **kwargs)
+        partial_matches = PathSpec.partial_matches(
+            self.dataset, self.year, is_prefix=True, **kwargs
+        )
 
         self.assertEqual(1, len(partial_matches))
         self.assertEqual(path_spec, partial_matches[0].path_spec)
 
-    def test_partial_match_no_match(self):
+    def test_partial_match_no_match(self) -> None:
         """Test when there is no match."""
         path_spec = PathSpec.by_number(self.dataset, self.year, "150")
+        assert path_spec is not None
 
         self.assertFalse(path_spec._partial_match(unknown="*"))
         self.assertFalse(path_spec._partial_match(state="034", unknown="*"))
 
-    def test_partial_match_underscore(self):
+    def test_partial_match_underscore(self) -> None:
         """Test the private match method."""
         # 150 is state:county:tract:block group,
         # which is not a prefix of anything else.
         path_spec = PathSpec.by_number(self.dataset, self.year, "150")
+        assert path_spec is not None
 
         self.assertTrue(path_spec._partial_match(state="34", block_group="12345"))
         self.assertTrue(path_spec._partial_match(is_prefix=False, block_group="12345"))
 
-    def test_partial_matches(self):
+    def test_partial_matches(self) -> None:
         """Test partial matches."""
         partial_matches = PathSpec.partial_matches(
             self.dataset, self.year, state="034", county="*"
@@ -138,40 +149,43 @@ class CanonicalGeometryTestCase(unittest.TestCase):
             self.assertIn("state", bound_path.path_spec.path)
             self.assertIn("county", bound_path.path_spec.path)
 
-    def test_partial_prefix_match(self):
+    def test_partial_prefix_match(self) -> None:
         """Test a partial prefix match."""
         bound_path = PathSpec.partial_prefix_match(
             self.dataset, self.year, state="034", county="*"
         )
+        assert bound_path is not None
 
         self.assertEqual("050", bound_path.num)
         self.assertIs(
             PathSpec.by_number(self.dataset, self.year, "050"), bound_path.path_spec
         )
 
-    def test_partial_prefix_match_140(self):
+    def test_partial_prefix_match_140(self) -> None:
         """Test a partial prefix match of 140."""
         bound_path = PathSpec.partial_prefix_match(
             self.dataset, self.year, state="034", tract="*"
         )
+        assert bound_path is not None
 
         self.assertEqual("140", bound_path.num)
         self.assertIs(
             PathSpec.by_number(self.dataset, self.year, "140"), bound_path.path_spec
         )
 
-    def test_partial_prefix_match_150(self):
+    def test_partial_prefix_match_150(self) -> None:
         """Test a partial prefix match of 150."""
         bound_path = PathSpec.partial_prefix_match(
             self.dataset, self.year, state="034", block_group="*"
         )
+        assert bound_path is not None
 
         self.assertEqual("150", bound_path.num)
         self.assertIs(
             PathSpec.by_number(self.dataset, self.year, "150"), bound_path.path_spec
         )
 
-    def test_full_match(self):
+    def test_full_match(self) -> None:
         """Test full matches."""
         num, path_spec = PathSpec.full_match(self.dataset, self.year, state="*")
         self.assertEqual("040", num)
@@ -183,7 +197,7 @@ class CanonicalGeometryTestCase(unittest.TestCase):
         self.assertEqual("140", num)
         self.assertIs(PathSpec.by_number(self.dataset, self.year, "140"), path_spec)
 
-    def test_full_match_none(self):
+    def test_full_match_none(self) -> None:
         """Test gull match returns None, None when expected."""
         num, path_spec = PathSpec.full_match(
             self.dataset, self.year, unknown="*", other="foo"
@@ -191,11 +205,11 @@ class CanonicalGeometryTestCase(unittest.TestCase):
         self.assertIsNone(num)
         self.assertIsNone(path_spec)
 
-    def test_by_number_none(self):
+    def test_by_number_none(self) -> None:
         """Test with a bad number."""
         self.assertIsNone(PathSpec.by_number(self.dataset, self.year, "999"))
 
-    def test_full_match_all(self):
+    def test_full_match_all(self) -> None:
         """Test a full match on all components."""
         for num, path_spec in PathSpec.get_path_specs(self.dataset, self.year).items():
             num_match, path_spec_match = PathSpec.full_match(
@@ -204,10 +218,11 @@ class CanonicalGeometryTestCase(unittest.TestCase):
             self.assertEqual(num, num_match)
             self.assertIs(path_spec, path_spec_match)
 
-    def test_fill_in(self):
+    def test_fill_in(self) -> None:
         """Test filling in missing components."""
         # 150 is state:county:tract:block group.
         path_spec = PathSpec.by_number(self.dataset, self.year, "150")
+        assert path_spec is not None
 
         with self.assertRaises(ValueError):
             path_spec.fill_in()
@@ -238,11 +253,12 @@ class CanonicalGeometryTestCase(unittest.TestCase):
             filled_in,
         )
 
-    def test_fill_partial_prefix_match(self):
+    def test_fill_partial_prefix_match(self) -> None:
         """Test filling in a partial prefix match."""
         bound_path = PathSpec.partial_prefix_match(
             self.dataset, self.year, state="34", block_group="*"
         )
+        assert bound_path is not None
 
         self.assertEqual("150", bound_path.num)
 
@@ -280,9 +296,10 @@ class CensusGeographyQuerySpecTestCase(unittest.TestCase):
         self.assertEqual(url0, url1, message)
         self.assertEqual(params0, params1, message)
 
-    def test_for(self):
+    def test_for(self) -> None:
         """Test the for clause in the get params."""
         bound_path = PathSpec.partial_prefix_match(self.dataset, self.year, state="*")
+        assert bound_path is not None
 
         self.assertEqual("040", bound_path.num)
         self.assertEqual(dict(state="*"), bound_path.bindings)
@@ -302,9 +319,10 @@ class CensusGeographyQuerySpecTestCase(unittest.TestCase):
             query_spec.table_url(),
         )
 
-    def test_for_bound(self):
+    def test_for_bound(self) -> None:
         """Test the for clause with bound params."""
         bound_path = PathSpec.partial_prefix_match(self.dataset, self.year, state="36")
+        assert bound_path is not None
 
         self.assertEqual("040", bound_path.num)
         self.assertEqual(dict(state="36"), bound_path.bindings)
@@ -324,11 +342,12 @@ class CensusGeographyQuerySpecTestCase(unittest.TestCase):
             query_spec.table_url(),
         )
 
-    def test_for_in(self):
+    def test_for_in(self) -> None:
         """Test the for and in clauses in the same query."""
         bound_path = PathSpec.partial_prefix_match(
             self.dataset, self.year, state="36", county="001", tract="*"
         )
+        assert bound_path is not None
 
         self.assertEqual("140", bound_path.num)
         self.assertEqual(dict(state="36", county="001", tract="*"), bound_path.bindings)
@@ -348,11 +367,12 @@ class CensusGeographyQuerySpecTestCase(unittest.TestCase):
             query_spec.table_url(),
         )
 
-    def test_for_in_skip_components(self):
+    def test_for_in_skip_components(self) -> None:
         """Test the for and in clause on a partial prefix match."""
         bound_path = PathSpec.partial_prefix_match(
             self.dataset, self.year, state="36", block_group="*"
         )
+        assert bound_path is not None
 
         self.assertEqual("150", bound_path.num)
         self.assertEqual(
@@ -380,11 +400,12 @@ class CensusGeographyQuerySpecTestCase(unittest.TestCase):
             query_spec.table_url(),
         )
 
-    def test_for_in_bound(self):
+    def test_for_in_bound(self) -> None:
         """Tets the for and in clauses with bound values."""
         bound_path = PathSpec.partial_prefix_match(
             self.dataset, self.year, state="36", county="001", tract="001802"
         )
+        assert bound_path is not None
 
         self.assertEqual("140", bound_path.num)
         self.assertEqual(
@@ -415,18 +436,19 @@ class LodesGeographyTestCase(unittest.TestCase):
         self.dataset = LODES_OD_MAIN_JT00
         self.vintage = 2020
 
-    def test_lodes_geography(self):
+    def test_lodes_geography(self) -> None:
         """Test geometry for LODES data."""
         path_specs = PathSpec.get_path_specs(self.dataset, self.vintage)
 
         self.assertEqual(5, len(path_specs))
 
-    def test_bound_path(self):
+    def test_bound_path(self) -> None:
         """Test path binding for LODES."""
         # State
         bound_path = PathSpec.partial_prefix_match(
             self.dataset, self.vintage, state="34"
         )
+        assert bound_path is not None
         bindings = bound_path.bindings
 
         self.assertEqual({"state": "34"}, bindings)
@@ -435,6 +457,7 @@ class LodesGeographyTestCase(unittest.TestCase):
         bound_path = PathSpec.partial_prefix_match(
             self.dataset, self.vintage, state="34", county="*"
         )
+        assert bound_path is not None
         bindings = bound_path.bindings
 
         self.assertEqual({"state": "34", "county": "*"}, bindings)
@@ -443,6 +466,7 @@ class LodesGeographyTestCase(unittest.TestCase):
         bound_path = PathSpec.partial_prefix_match(
             self.dataset, self.vintage, state="34", county="013", block="*"
         )
+        assert bound_path is not None
         bindings = bound_path.bindings
 
         self.assertEqual(

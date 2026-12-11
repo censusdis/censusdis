@@ -15,8 +15,9 @@ probably fail as we filter them out before making the actual call.
 """
 
 import unittest
+from collections.abc import Generator
 from contextlib import contextmanager
-from typing import Optional, Tuple, Union
+from typing import Any, Optional, Tuple, Union
 from unittest import mock
 
 import geopandas as gpd
@@ -30,16 +31,16 @@ from censusdis.datasets import ACS5
 
 @contextmanager
 def verify_requests_gets(
-    test_case,
+    test_case: unittest.TestCase,
     *,
     data_verify: Union[bool, str] = True,
     data_cert: Optional[Union[str, Tuple[str, str]]] = None,
     map_verify: Union[bool, str] = True,
     map_cert: Optional[Union[str, Tuple[str, str]]] = None,
-):
+) -> Generator[None, None, None]:
     """Verify that `cert` and `verify` flags make it down to `request.get` call in a context."""
 
-    def verified_requests_get(url: str, *args, **kwargs) -> Response:
+    def verified_requests_get(url: str, *args: Any, **kwargs: Any) -> Response:
         """Verify that we got the verify and cert we expected, then return actual `requests.get` results."""
         if url.startswith("https://api.census.gov"):
             # This is the data case.
@@ -180,7 +181,7 @@ class VerifyCertTestCase(unittest.TestCase):
             self.assertEqual(1, metrics_diff["merge"])
             self.assertEqual(0, metrics_diff["concat"])
 
-    def test_metadata(self):
+    def test_metadata(self) -> None:
         """Test that the metadata APIs pass cert correctly down the stack."""
         cert = "THE_CERTIFICATE"
 
@@ -201,7 +202,7 @@ class VerifyCertTestCase(unittest.TestCase):
 class CertificateTestCase(unittest.TestCase):
     """Test passing the correct certificates for the census servers."""
 
-    def _download_and_assert(self):
+    def _download_and_assert(self) -> None:
         gdf_states = ced.download(
             dataset=ACS5,
             vintage=2020,
@@ -213,11 +214,11 @@ class CertificateTestCase(unittest.TestCase):
         self.assertIsInstance(gdf_states, gpd.GeoDataFrame)
         self.assertEqual((1, 3), gdf_states.shape)
 
-    def test_default(self):
+    def test_default(self) -> None:
         """Test a normal download with no certificates."""
         self._download_and_assert()
 
-    def test_no_verify(self):
+    def test_no_verify(self) -> None:
         """Test without verification on either the data or the map."""
         with ced.certificates.use(data_verify=False, map_verify=False):
             self._download_and_assert()

@@ -9,7 +9,7 @@ import censusdis.division
 class DivisionTestCase(unittest.TestCase):
     """Tests for Division symbols."""
 
-    def test_divisions(self):
+    def test_divisions(self) -> None:
         """Test division."""
         symbols = [
             symbol

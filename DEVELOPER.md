@@ -129,6 +129,24 @@ absolutely necessary, e.g. because you stumbled upon
 one of the rare cases where `flake8` and Ruff's formatter
 disagree.
 
+## Type checking with Pyrefly
+
+We type check the package, tests and utilities with
+[Pyrefly](https://pyrefly.org/), configured under `[tool.pyrefly]`
+in `pyproject.toml`. Run it with
+
+```shell
+uv run pyrefly check
+```
+
+The same GitHub action that runs the linters runs Pyrefly, and it
+must report no errors. Every function needs parameter and return
+annotations. When an error cannot reasonably be fixed with better
+types, suppress it on the reported line with
+`# pyrefly: ignore[<error-code>]`, naming the code Pyrefly reports,
+and add a comment explaining why. Pyrefly ignores `# type: ignore`
+comments and reports any ignore that no longer suppresses an error.
+
 ## Maintaining `datasets.py`
 
 Over time, the U.S. Census adds new data sets. While

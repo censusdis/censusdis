@@ -5,18 +5,20 @@ import argparse
 import logging
 import sys
 from logging import getLogger
-from typing import Optional
+from typing import Optional, Union
 
 import geopandas as gpd
 import matplotlib.pyplot as plt
+import pandas as pd
 from logargparser import LoggingArgumentParser
+from matplotlib.axes import Axes
 
 from censusdis.cli.yamlspec import DataSpec, PlotSpec
 
 logger = getLogger(__name__)
 
 
-def main():
+def main() -> None:
     """Entry point for the CLI interface to censusdis."""
     parser = LoggingArgumentParser(logger, prog="censusdis")
 
@@ -98,19 +100,19 @@ def main():
 
 def _read_dataspec(dataspec_file: str) -> DataSpec:
     logger.info(f"Loading data spec from {dataspec_file}.")
-    dataspec = DataSpec.load_yaml(dataspec_file)
-    logger.info("Loaded.")
-
-    if not isinstance(dataspec, DataSpec):
-        logging.critical(
-            f"{dataspec_file} does not contain YAML for a data spec. It should start with the tag '!DataSpec'"
-        )
+    try:
+        dataspec = DataSpec.load_yaml(dataspec_file)
+    except ValueError as e:
+        logging.critical(e)
         sys.exit(1)
+    logger.info("Loaded.")
 
     return dataspec
 
 
-def _download_data(dataspec: DataSpec, needs_geometry: bool, api_key: Optional[str]):
+def _download_data(
+    dataspec: DataSpec, needs_geometry: bool, api_key: Optional[str]
+) -> Union[pd.DataFrame, gpd.GeoDataFrame]:
     if needs_geometry and not dataspec.with_geometry:
         logger.critical(
             "Data specification does not have `with_geometry: true`, but geometry is needed to save "
@@ -125,7 +127,7 @@ def _download_data(dataspec: DataSpec, needs_geometry: bool, api_key: Optional[s
     return df_or_gdf
 
 
-def download(args):
+def download(args: argparse.Namespace) -> None:
     """Execute the download command from the CLI."""
     logger.debug("Download command selected.")
 
@@ -145,6 +147,12 @@ def download(args):
                 "Data with geometry being written to a csv file. You might prefer .geojson."
             )
         df_or_gdf.to_csv(output, index=False)
+    elif not isinstance(df_or_gdf, gpd.GeoDataFrame):
+        logger.critical(
+            f"Data without geometry can only be written to a .csv file, not {output}. "
+            "Add `with_geometry: true` to the data specification to write other formats."
+        )
+        sys.exit(2)
     elif output.endswith(".geojson"):
         df_or_gdf.to_file(output, driver="GeoJson")
     else:
@@ -155,7 +163,7 @@ def download(args):
     logger.info("Writing complete.")
 
 
-def plot(args):
+def plot(args: argparse.Namespace) -> None:
     """Execute the plot command from the CLI."""
     logger.debug("Plot command selected.")
 
@@ -173,17 +181,29 @@ def plot(args):
         # Load from a dataspec.
         dataspec_file = args.dataspec
         dataspec = _read_dataspec(dataspec_file)
-        gdf = _download_data(dataspec, True, args.api_key)
+        df_or_gdf = _download_data(dataspec, True, args.api_key)
+        # Asking for geometry means the download is a GeoDataFrame.
+        if not isinstance(df_or_gdf, gpd.GeoDataFrame):
+            raise TypeError(
+                "Expected the data downloaded with geometry to be a GeoDataFrame."
+            )
+        gdf = df_or_gdf
 
     if isinstance(plotspecs, PlotSpec):
         plotspecs = [plotspecs]
 
-    ax = None
+    ax: Optional[Axes] = None
 
     for plotspec in plotspecs:
         ax = plotspec.plot(gdf, ax=ax)
 
-    fig = ax.get_figure()
+    if ax is None:
+        logger.critical(f"{args.plotspec} does not contain any plot specs.")
+        sys.exit(1)
+
+    fig = ax.get_figure(root=True)
+    if fig is None:
+        raise TypeError("Expected the plotted axes to belong to a figure.")
 
     output_file = args.output
 

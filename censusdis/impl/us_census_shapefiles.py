@@ -13,11 +13,13 @@ from typing import Callable, Dict, Generator, List, Optional, Tuple, Union
 
 import geopandas as gpd
 import pandas as pd
+from geopandas import GeoDataFrame
 
 from censusdis import CensusApiException
 from censusdis import maps as cmap
 from censusdis.impl.geometry import drop_slivers_from_gdf
 from censusdis.impl.varsource.base import VintageType
+from censusdis.maps import ShapeReader
 
 logger = getLogger(__name__)
 
@@ -227,7 +229,7 @@ def geo_query_from_data_query_inner_geo(
 
 def _geo_query_from_data_query_inner_geo_items(
     year: int,
-) -> Generator[Tuple[Optional[str], str, List[str], List[str]], None, None]:
+) -> Generator[Tuple[str, Tuple[Optional[str], str, List[str], List[str]]], None, None]:
     """Generate the items in `GEO_QUERY_FROM_DATA_QUERY_INNER_GEO`."""
     for geo_level in _GEO_QUERY_FROM_DATA_QUERY_INNER_GEO:
         yield geo_level, geo_query_from_data_query_inner_geo(year, geo_level)
@@ -253,14 +255,14 @@ def _congressional_district_from_year(year: int) -> str:
     return f"cd{congress}"
 
 
-def infer_geo_level(year: Optional[int], df_data: pd.DataFrame) -> str:
+def infer_geo_level(year: int, df_data: pd.DataFrame) -> str:
     """
     Infer the geography level based on columns names.
 
     Parameters
     ----------
     year
-        The vintage of the data. `None` to infer from the data.
+        The vintage of the data.
     df_data
         A dataframe of variables with one or more columns that
         can be used to infer what geometry level the rows represent.
@@ -339,7 +341,7 @@ def add_geography(
     geo_level: str,
     with_geometry_columns: bool = False,
     tiger_shapefiles_only: bool = False,
-) -> Union[pd.DataFrame, gpd.GeoDataFrame]:
+) -> gpd.GeoDataFrame:
     """
     Add geography to data.
 
@@ -382,7 +384,12 @@ def add_geography(
         shapefile_geo_level,
         df_on,
         gdf_on,
-    ) = geo_query_from_data_query_inner_geo(year, geo_level)
+    ) = geo_query_from_data_query_inner_geo(
+        # Without a single int year, only geography levels whose shapefile
+        # names do not depend on the year can be looked up.
+        year,  # pyrefly: ignore[bad-argument-type]
+        geo_level,
+    )
 
     # If the query spec has a hard-coded value then we use it.
     if query_shapefile_scope is not None:
@@ -442,7 +449,10 @@ def add_geography(
     if len(gdf_shapefile.index) == 0:
         # None of the years matched, so we add None for geometry to all.
         gdf = gpd.GeoDataFrame(df_data, copy=True)
-        gdf.set_geometry([None for _ in gdf.index], inplace=True)
+        gdf.set_geometry(
+            pd.Series([None] * len(gdf.index), index=gdf.index, dtype=object),
+            inplace=True,
+        )
         return gdf
 
     if "TRACT" in df_data.columns:
@@ -489,7 +499,9 @@ def add_geography(
         [col for col in gdf_data.columns if col != "geometry"] + ["geometry"]
     ]
 
-    return gdf_data
+    # Merging onto the shapefile keeps a `GeoDataFrame` at runtime, but the stubs
+    # type `pd.concat` and `merge` results as plain `DataFrame`s.
+    return gpd.GeoDataFrame(gdf_data)
 
 
 @dataclass
@@ -532,7 +544,7 @@ def get_shapefile_path() -> Union[Path, None]:
     return __shapefile_root.shapefile_root
 
 
-def __shapefile_reader(year: int):
+def __shapefile_reader(year: int) -> ShapeReader:
     reader = __shapefile_readers.get(year, None)
 
     if reader is None:
@@ -546,7 +558,7 @@ def __shapefile_reader(year: int):
     return reader
 
 
-def _identify_counties(gdf_geo: gpd.GeoDataFrame, year: int):
+def _identify_counties(gdf_geo: gpd.GeoDataFrame, year: int) -> List[str]:
     """
     Take a geodataframe and identify which US counties the supplied geography overlaps.
 
@@ -569,7 +581,7 @@ def _identify_counties(gdf_geo: gpd.GeoDataFrame, year: int):
         return fips_codes.unique().tolist()
     # Otherwise, we load all the US counties and perform an overlap operation
     else:
-        reader = __shapefile_readers.get(year)
+        reader = __shapefile_reader(year)
         us_counties = reader.read_cb_shapefile("us", "county")
         us_counties["FIPS"] = us_counties["STATEFP"] + us_counties["COUNTYFP"]
 
@@ -583,8 +595,8 @@ def clip_water(
     gdf_geo: gpd.GeoDataFrame,
     year: int,
     minimum_area_sq_meters: int = 10000,
-    sliver_threshold=0.01,
-):
+    sliver_threshold: float = 0.01,
+) -> GeoDataFrame:
     """
     Remove water from input `GeoDataFrame`.
 
@@ -609,6 +621,8 @@ def clip_water(
     gdf_without_water = _water_difference(gdf_geo, gdf_water, minimum_area_sq_meters)
 
     original_crs = gdf_without_water.crs
+    if original_crs is None:
+        raise ValueError("Cannot clip water from geometries that have no CRS.")
     gdf_without_water = drop_slivers_from_gdf(
         gdf_without_water.to_crs(epsg=3857), threshold=sliver_threshold
     ).to_crs(original_crs)
@@ -616,7 +630,7 @@ def clip_water(
     return gdf_without_water
 
 
-def _retrieve_water(county_fips_codes: list[str], year: int):
+def _retrieve_water(county_fips_codes: list[str], year: int) -> GeoDataFrame:
     """
     Load `AREAWATER` files from tiger for specified counties.
 
@@ -629,7 +643,7 @@ def _retrieve_water(county_fips_codes: list[str], year: int):
     -------
         A GeoDataFrame containing the census defined water in the supplied counties
     """
-    reader = __shapefile_readers.get(year)
+    reader = __shapefile_reader(year)
 
     gdf_water = pd.concat(
         reader.read_shapefile(shapefile_scope=county, geography="areawater")
@@ -642,7 +656,7 @@ def _retrieve_water(county_fips_codes: list[str], year: int):
 
 def _water_difference(
     gdf_geo: gpd.GeoDataFrame, gdf_water: gpd.GeoDataFrame, minimum_area_sq_meters: int
-):
+) -> GeoDataFrame:
     """
     Remove water polygons exceeding minimum size from supplied `GeoDataFrame`.
 
@@ -663,6 +677,8 @@ def _water_difference(
     geo_combined_water = gdf_water[
         gdf_water["AWATER"] >= minimum_area_sq_meters
     ].union_all()
+    if gdf_water.crs is None:
+        raise ValueError("Water shapefiles have no CRS.")
     gdf_combined_water = gpd.GeoDataFrame(geometry=[geo_combined_water])
     gdf_combined_water = gdf_combined_water.set_crs(gdf_water.crs)
 

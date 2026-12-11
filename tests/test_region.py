@@ -9,7 +9,7 @@ import censusdis.region
 class RegionTestCase(unittest.TestCase):
     """Tests for Region symbols."""
 
-    def test_regions(self):
+    def test_regions(self) -> None:
         """Test region."""
         symbols = [
             symbol

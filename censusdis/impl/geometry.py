@@ -2,15 +2,26 @@
 """Utilities for geometric operations."""
 
 import math
-from typing import Optional, TypeVar, Union
+from typing import Optional, Union, cast, overload
 
 import geopandas as gpd
+import pandas as pd
 from shapely import MultiPolygon, Polygon
+
+
+@overload
+def isoperimetric_quotient(geo: Polygon) -> float: ...
+
+
+@overload
+def isoperimetric_quotient(
+    geo: Union[gpd.GeoDataFrame, gpd.GeoSeries],
+) -> pd.Series: ...
 
 
 def isoperimetric_quotient(
     geo: Union[gpd.GeoDataFrame, gpd.GeoSeries, Polygon],
-) -> float:
+) -> Union[float, pd.Series]:
     """
     Compute the isoperimetric quotient of a shape or collection of shapes.
 
@@ -69,7 +80,7 @@ def drop_polygon_if_sliver(
 
 
 def drop_slivers_multi_polygon(
-    multi_polygon: Union[Polygon, MultiPolygon], threshold: float = 0.01
+    multi_polygon: MultiPolygon, threshold: float = 0.01
 ) -> Optional[Union[Polygon, MultiPolygon]]:
     """
     Drop all the sliver polygons from a multi-polygon.
@@ -118,14 +129,19 @@ def drop_slivers_from_geo_series(
     -------
         The series with all slivers removed.
     """
-    return gs_geo.map(
-        lambda s: (
-            drop_slivers_multi_polygon(s, threshold)
-            if isinstance(s, MultiPolygon)
-            else drop_polygon_if_sliver(s, threshold)
-            if isinstance(s, Polygon)
-            else s
-        )
+    # `GeoSeries.map` returns a `GeoSeries` (keeping the CRS) at runtime, but the
+    # stubs type it as a plain `Series`.
+    return cast(
+        gpd.GeoSeries,
+        gs_geo.map(
+            lambda s: (
+                drop_slivers_multi_polygon(s, threshold)
+                if isinstance(s, MultiPolygon)
+                else drop_polygon_if_sliver(s, threshold)
+                if isinstance(s, Polygon)
+                else s
+            )
+        ),
     )
 
 
@@ -153,13 +169,26 @@ def drop_slivers_from_gdf(
     return gdf_result
 
 
-T = TypeVar("T", Polygon, MultiPolygon, gpd.GeoSeries, gpd.GeoDataFrame)
+@overload
+def drop_slivers(
+    geo: Union[Polygon, MultiPolygon], threshold: float = 0.01
+) -> Optional[Union[Polygon, MultiPolygon]]: ...
+
+
+@overload
+def drop_slivers(geo: gpd.GeoSeries, threshold: float = 0.01) -> gpd.GeoSeries: ...
+
+
+@overload
+def drop_slivers(
+    geo: gpd.GeoDataFrame, threshold: float = 0.01
+) -> gpd.GeoDataFrame: ...
 
 
 def drop_slivers(
-    geo: T,
+    geo: Union[Polygon, MultiPolygon, gpd.GeoSeries, gpd.GeoDataFrame],
     threshold: float = 0.01,
-) -> Union[None, T]:
+) -> Union[None, Polygon, MultiPolygon, gpd.GeoSeries, gpd.GeoDataFrame]:
     """
     Drop slivers from an arbitrary geometry or collection of geometries.
 
